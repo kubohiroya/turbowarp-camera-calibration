@@ -25,8 +25,8 @@ importers:
         specifier: ^9.39.5
         version: 9.39.5
       '@kubohiroya/turbowarp-extension-manifest':
-        specifier: ^0.8.0
-        version: 0.8.0
+        specifier: ^0.9.1
+        version: 0.9.1
       '@kubohiroya/vite-plugin-turbowarp-extension':
         specifier: ^0.12.0
         version: 0.12.0(vite@8.3.0(@types/node@24.13.4)(yaml@2.9.1))
@@ -144,8 +144,8 @@ packages:
       react-dom:
         optional: true
 
-  '@kubohiroya/turbowarp-extension-manifest@0.8.0':
-    resolution: {integrity: sha512-mSVMD34rgwefDBEjCSVfDXCe0bpT3S0CdSaTSDjUCRLBsvNpDupeznVWYuk6VsoMYJ34iqTYbRnS7TLItJX46A==}
+  '@kubohiroya/turbowarp-extension-manifest@0.9.1':
+    resolution: {integrity: sha512-/RfNPvFGFskDPTIo1rzNCdfkNVp7XdyIPG0TGqRR09CHm5eonJPfDanDvNFQcsUIuPfnlUyVaYJXDUiqzpgHDA==}
     engines: {node: '>=24'}
 
   '@kubohiroya/vite-plugin-turbowarp-extension@0.12.0':
@@ -1152,7 +1152,7 @@ snapshots:
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
 
-  '@kubohiroya/turbowarp-extension-manifest@0.8.0': {}
+  '@kubohiroya/turbowarp-extension-manifest@0.9.1': {}
 
   '@kubohiroya/vite-plugin-turbowarp-extension@0.12.0(vite@8.3.0(@types/node@24.13.4)(yaml@2.9.1))':
     dependencies:
