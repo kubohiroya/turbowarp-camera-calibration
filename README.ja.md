@@ -151,7 +151,7 @@ Node.jsやbuild環境を用意する必要はありません。専用buildのOpe
 検証済みのversionをexact pinします。
 
 ```bash
-pnpm add --save-exact @kubohiroya/turbowarp-camera-calibration@0.21.3
+pnpm add --save-exact @kubohiroya/turbowarp-camera-calibration@0.21.4
 ```
 
 standalone bundle:
@@ -163,7 +163,7 @@ node_modules/@kubohiroya/turbowarp-camera-calibration/dist/camera-calibration.js
 version固定CDN URL:
 
 ```text
-https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-camera-calibration@0.21.3/dist/camera-calibration.js
+https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-camera-calibration@0.21.4/dist/camera-calibration.js
 ```
 
 ## クイックスタート

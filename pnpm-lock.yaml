@@ -12,8 +12,8 @@ importers:
   .:
     dependencies:
       '@kubohiroya/turbowarp-camera-source':
-        specifier: ^0.25.1
-        version: 0.25.1
+        specifier: ^0.26.2
+        version: 0.26.2
       '@kubohiroya/turbowarp-extension-data-editor':
         specifier: ^0.11.5
         version: 0.11.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -25,11 +25,11 @@ importers:
         specifier: ^9.39.5
         version: 9.39.5
       '@kubohiroya/turbowarp-extension-manifest':
-        specifier: ^0.9.1
-        version: 0.9.1
+        specifier: ^0.10.2
+        version: 0.10.2
       '@kubohiroya/vite-plugin-turbowarp-extension':
-        specifier: ^0.12.0
-        version: 0.12.0(vite@8.3.0(@types/node@24.13.4)(yaml@2.9.1))
+        specifier: ^1.0.2
+        version: 1.0.2(vite@8.3.0(@types/node@24.13.4)(yaml@2.9.1))
       '@types/node':
         specifier: ^24.13.3
         version: 24.13.4
@@ -128,9 +128,9 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@kubohiroya/turbowarp-camera-source@0.25.1':
-    resolution: {integrity: sha512-MTAWn6wyuUf+YIkMotyQUPsUUZi/ps/Tas/H3579OYfctS9tSAOqwL6yH/nGZV233Tlcr+GmQnqkqKe7nuL3/w==}
-    engines: {node: '>=24'}
+  '@kubohiroya/turbowarp-camera-source@0.26.2':
+    resolution: {integrity: sha512-2Xskx4CuwBl+vEEqbDLClgPo8Adwdlzrdi0qm0o/IV5g8J13c1J2ipWuZb+THRPfAY5HC4bbWzRlENW0WtQeCg==}
+    engines: {node: ^22.18.0 || >=24}
 
   '@kubohiroya/turbowarp-extension-data-editor@0.11.5':
     resolution: {integrity: sha512-2lrj3S7axeOFdXClt8f1kJne2LxmZHPXISEumLEztWIvZM4JYhkmoHUSyYT0QxCX+2CkTU+i775Ft1dc4JTzRg==}
@@ -144,13 +144,13 @@ packages:
       react-dom:
         optional: true
 
-  '@kubohiroya/turbowarp-extension-manifest@0.9.1':
-    resolution: {integrity: sha512-/RfNPvFGFskDPTIo1rzNCdfkNVp7XdyIPG0TGqRR09CHm5eonJPfDanDvNFQcsUIuPfnlUyVaYJXDUiqzpgHDA==}
-    engines: {node: '>=24'}
+  '@kubohiroya/turbowarp-extension-manifest@0.10.2':
+    resolution: {integrity: sha512-EnCeCZOUzMxSZQcWH1JTgDcvehRy5VtQ/GZYQfTZuSbMorwStfcb+26dMPUQSzSnWsSIAsOECUMZARAxFrQ+hg==}
+    engines: {node: ^22.18.0 || >=24}
 
-  '@kubohiroya/vite-plugin-turbowarp-extension@0.12.0':
-    resolution: {integrity: sha512-N0coyfka5ACKxRpXRtaCeDS7AmiAxr0QkrSP8w7REB/4yqiFxiG2z0GePczCXYpKC+cvWP0+WgYJKp29NvUNCQ==}
-    engines: {node: '>=24'}
+  '@kubohiroya/vite-plugin-turbowarp-extension@1.0.2':
+    resolution: {integrity: sha512-c3AeEipcNXqu8lkESJnjHGBkvGmrpeUcDMb0Itwx4A0zA7ixibTwaVb8n6Mk+Kqdl+vbHwV6i/U34L2F0HTMhA==}
+    engines: {node: ^22.18.0 || >=24}
     peerDependencies:
       vite: '>=8.0.0'
 
@@ -1137,7 +1137,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@kubohiroya/turbowarp-camera-source@0.25.1': {}
+  '@kubohiroya/turbowarp-camera-source@0.26.2': {}
 
   '@kubohiroya/turbowarp-extension-data-editor@0.11.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
@@ -1152,9 +1152,9 @@ snapshots:
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
 
-  '@kubohiroya/turbowarp-extension-manifest@0.9.1': {}
+  '@kubohiroya/turbowarp-extension-manifest@0.10.2': {}
 
-  '@kubohiroya/vite-plugin-turbowarp-extension@0.12.0(vite@8.3.0(@types/node@24.13.4)(yaml@2.9.1))':
+  '@kubohiroya/vite-plugin-turbowarp-extension@1.0.2(vite@8.3.0(@types/node@24.13.4)(yaml@2.9.1))':
     dependencies:
       acorn: 8.18.0
       magic-string: 1.4.5
