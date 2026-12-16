@@ -35,7 +35,7 @@ version `4.4.2`, distributed under the Apache License 2.0.
 
 The contract this extension talks to is imported from
 [`@kubohiroya/turbowarp-camera-source`](https://github.com/kubohiroya/turbowarp-camera-source) at the
-exact npm version `0.25.1`
+exact npm version `0.26.2`
 (resolved by the committed `pnpm-lock.yaml`), through its `./runtime` sub-entry: the camera lease, the runtime capability,
 and the intrinsic profile document. That runtime entry contains declarations and a few string
 constants; its built form imports nothing, so using this entry adds no camera controller or
