@@ -28,9 +28,23 @@
 #extension-block-reference code{white-space:pre-wrap}
 #extension-block-reference a:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 </style>
+<link rel="stylesheet" href="assets/package-overview.css">
+<link rel="alternate" hreflang="ja" href="ja/">
 </head>
-<body><p lang="en" class="complete-block-reference-link"><a href="#extension-block-reference">Complete block reference (29 blocks)</a></p>
-  <h1>TurboWarp-Camera-Calibration</h1>
+<body>
+  <section class="package-overview" data-package-overview aria-labelledby="overview-purpose">
+    <div class="overview-panel">
+      <p class="overview-name">Camera Calibration</p>
+      <h1 class="overview-purpose" id="overview-purpose">Measure lens distortion.</h1>
+      <div class="overview-example" role="img" aria-label="Photograph a calibration board to estimate camera intrinsics and lens distortion.">
+        <span class="overview-board"></span>
+        <span aria-hidden="true">→</span>
+        <span class="overview-value overview-result">Lens<br>profile</span>
+      </div>
+    </div>
+  </section>
+  <p><a href="ja/" hreflang="ja" lang="ja">日本語</a></p>
+  <p lang="en" class="complete-block-reference-link"><a href="#extension-block-reference">Complete block reference (29 blocks)</a></p>
   <p>Calibrate a camera shared through TurboWarp-Camera-Source against a ChArUco board, and publish its intrinsic calibration profile.</p>
 
   <p>Every block is available as soon as the extension is loaded; there is nothing to switch on. The solver runs on a Web Worker and is created on first use, so loading the extension costs nothing until a calibration starts.</p>
