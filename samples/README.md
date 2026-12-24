@@ -1,6 +1,6 @@
 # 最小デモ / Minimal sample
 
-[TurboWarp Editor](https://turbowarp.org/editor?project_url=https%3A%2F%2Fkubohiroya.github.io%2Fturbowarp-camera-calibration%2Fsamples%2Fcapture-calibration-board.sb3) / [SB3](https://kubohiroya.github.io/turbowarp-camera-calibration/samples/capture-calibration-board.sb3)
+[TurboWarp Plus Editor](https://kubohiroya.github.io/turbowarp-plus-editor/editor.html?lang=ja&project_url=https%3A%2F%2Fkubohiroya.github.io%2Fturbowarp-camera-calibration%2Fsamples%2Fcapture-calibration-board.sb3) / [SB3](https://kubohiroya.github.io/turbowarp-camera-calibration/samples/capture-calibration-board.sb3)
 
 ## このデモ / This sample
 
@@ -18,16 +18,16 @@ Camera Source 0.21.0 is embedded with provenance and license in `dependencies/`.
 
 ## 操作 / Operation
 
-1. Editorで同梱拡張それぞれの **Run without sandbox** を選び **Allow** します。緑旗ではカメラも音声も起動しません。
+1. 緑旗を押します。この時点ではカメラも音声も起動しません。
 2. **Start** をクリックするとカメラ許可を求めます。許可後は共有カメラのプレビューと実際の幅・高さを表示します。エラーならCamera errorを確認します。
 3. **Stop** でプレビューとカメラleaseを解放します。Editorの停止ボタンでもCamera Sourceはカメラを解放します。拒否した場合はブラウザのサイト設定を確認し、再読み込みしてください。
 
-Allow each embedded extension to run without sandbox. Green flag reads status only. **Start** deliberately requests a camera; **Stop** releases it. A rejected permission is shown in Camera error. The Editor stop button also releases Camera Source's camera. No audio blocks are included.
+Green flag reads status only. **Start** deliberately requests a camera; **Stop** releases it. A rejected permission is shown in Camera error. The Editor stop button also releases Camera Source's camera. No audio blocks are included.
 
 ## 要件と未検証範囲 / Requirements and unverified scope
 
-- HTTPS対応ブラウザ、物理カメラ、カメラ許可、TurboWarpのunsandboxed実行が必要です。
-- 自動検証は無音で、実カメラを起動せず、公開ファイル・通常の許可画面・初期のfalse/0/空エラー・未起動での停止・停止後の再実行だけを確認します。
+- HTTPS対応ブラウザ、物理カメラ、カメラ許可、TurboWarp Plus Editorが必要です。
+- 自動検証は無音で、実カメラを起動せず、公開ファイル・初期のfalse/0/空エラー・未起動での停止・停止後の再実行だけを確認します。
 - **実機での取得、プレビューの向き・解像度、USB機器の相性、権限拒否後のOS/browserごとの復旧、認識・校正の成功は未検証です。** 観測していない値を成功値として表示しません。
 
 A physical camera, permission, HTTPS and unsandboxed execution are required. Silent automated checks cover delivery, consent, idle reporters, stopping before acquisition and rerunning. Physical capture, preview orientation/resolution, device compatibility, OS permission recovery, recognition and calibration success are unverified.
