@@ -151,7 +151,7 @@ Node.jsやbuild環境を用意する必要はありません。専用buildのOpe
 検証済みのversionをexact pinします。
 
 ```bash
-pnpm add --save-exact @kubohiroya/turbowarp-camera-calibration@0.21.4
+pnpm add --save-exact @kubohiroya/turbowarp-camera-calibration@0.21.5
 ```
 
 standalone bundle:
@@ -163,7 +163,7 @@ node_modules/@kubohiroya/turbowarp-camera-calibration/dist/camera-calibration.js
 version固定CDN URL:
 
 ```text
-https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-camera-calibration@0.21.4/dist/camera-calibration.js
+https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-camera-calibration@0.21.5/dist/camera-calibration.js
 ```
 
 ## クイックスタート
@@ -489,8 +489,9 @@ CIの別ステップで実行します。OpenCV自体のbuildし直しは
 1. `CHANGELOG.md`がある場合は更新する。
 2. `package.json`のversionを更新する。
 3. `pnpm check`を実行する。
-4. release PRをmergeする。
-5. 検証済みcommitへ`v<version>`tagを付ける。release workflowがそのversionをnpmへpublishする。
+4. release PRをmergeする。npmにまだ無いversionなら、release workflowが検査のあと、そのcommitへ`v<version>`tagを付け、
+   GitHub Releaseを作り、npmへpublishする。versionを変えないmergeでは何も公開しない。
+5. release workflowの成功を確認する。
 6. GitHub Release、npm tarball、GitHub Pages、`docsURI`、block icon、CDNを確認する。
 
 ## ライセンス
