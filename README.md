@@ -155,7 +155,7 @@ and is about 3.9 MB (about 1.5 MB gzip).
 Install an exact version that you have reviewed:
 
 ```bash
-pnpm add --save-exact @kubohiroya/turbowarp-camera-calibration@0.21.4
+pnpm add --save-exact @kubohiroya/turbowarp-camera-calibration@0.21.5
 ```
 
 Load the standalone bundle from:
@@ -167,7 +167,7 @@ node_modules/@kubohiroya/turbowarp-camera-calibration/dist/camera-calibration.js
 A version-pinned CDN URL is:
 
 ```text
-https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-camera-calibration@0.21.4/dist/camera-calibration.js
+https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-camera-calibration@0.21.5/dist/camera-calibration.js
 ```
 
 ## Quick start
@@ -774,8 +774,9 @@ described in [`tools/opencv/README.md`](tools/opencv/README.md).
 1. Update `CHANGELOG.md` when present.
 2. Update the version in `package.json`.
 3. Run `pnpm check`.
-4. Merge the release PR.
-5. Create tag `v<version>` on the verified commit; the release workflow publishes that version to npm.
+4. Merge the release PR. When npm does not have that version yet, the release workflow checks the merge commit,
+   tags it `v<version>`, creates the GitHub Release, and publishes to npm. Other merges publish nothing.
+5. Confirm that the release workflow succeeded.
 6. Verify GitHub Release, npm tarball, GitHub Pages, `docsURI`, block icon, and CDN artifacts.
 
 ## License
