@@ -106,7 +106,7 @@
   "dependencies": {
     "comlink": "4.4.2",
     "@kubohiroya/turbowarp-extension-data-editor": "^0.11.5",
-    "@kubohiroya/turbowarp-camera-source": "^0.26.2"
+    "@kubohiroya/turbowarp-camera-source": "^0.27.0"
   },
   "sideEffects": [
     "src/index.ts",
