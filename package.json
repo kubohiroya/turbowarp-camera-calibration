@@ -84,7 +84,6 @@
     "board:check": "node scripts/check-board.ts",
     "build:editor": "tsc -p tsconfig.editor.json",
     "prepare": "npm run build",
-    "release:finalize": "node scripts/finalize-release-tags.ts",
     "samples:build": "node scripts/build-samples.mjs",
     "samples:check": "node scripts/build-samples.mjs --check && node --test scripts/verify-samples.mjs",
     "pages:build": "node scripts/prepare-pages.mjs"
