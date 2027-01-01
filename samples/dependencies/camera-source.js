@@ -4,7 +4,7 @@
 // By: Hiroya Kubo
 // License: MPL-2.0
 // Unsandboxed: required
-// Version: 0.27.1
+// Version: 0.28.0
 // Package: @kubohiroya/turbowarp-camera-source
 // Repository: https://github.com/kubohiroya/turbowarp-camera-source
 // Description[ja]: 1つのカメラ映像を複数のTurboWarp機能拡張で共有します。
@@ -12,6 +12,18 @@
 (function (Scratch) {
   'use strict';
 
+/** For a standalone script, before it registers an extension that cannot work in the sandbox. */
+function requireUnsandboxed({ extensions }, { name, unsandboxed }) {
+	if (unsandboxed && !extensions.unsandboxed) throw new Error(`${name} must run unsandboxed. When TurboWarp asks to load it, choose to run it without the sandbox.`);
+}
+/** Listens until the returned function is called. Does nothing without a runtime. */
+function listen(runtime, listeners) {
+	for (const [event, listener] of Object.entries(listeners)) runtime?.on?.(event, listener);
+	return () => {
+		const off = runtime?.off ?? runtime?.removeListener;
+		for (const [event, listener] of Object.entries(listeners)) off?.call(runtime, event, listener);
+	};
+}
 var extensionConfig = {
 	id: "kubohiroyacamerasource",
 	slug: "camera-source",
@@ -22,6 +34,100 @@ var extensionConfig = {
 	unsandboxed: true,
 	blockIconURI: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+CiAgPHBhdGggZD0ibTEzIDE2IDMtN2gxNWw0IDdaIiBmaWxsPSIjNEM5N0ZGIi8+CiAgPHJlY3QgeD0iNCIgeT0iMTUiIHdpZHRoPSI0MCIgaGVpZ2h0PSIyOCIgcng9IjUiIGZpbGw9IiM0Qzk3RkYiLz4KICA8cmVjdCB4PSI4IiB5PSIyMCIgd2lkdGg9IjciIGhlaWdodD0iMyIgcng9IjEiIGZpbGw9IiNmZmYiLz4KICA8Y2lyY2xlIGN4PSIyNyIgY3k9IjI5IiByPSI5IiBmaWxsPSIjZmZmIi8+PGNpcmNsZSBjeD0iMjciIGN5PSIyOSIgcj0iNS41IiBmaWxsPSIjNTlDMDU5Ii8+CiAgPGNpcmNsZSBjeD0iMzguNSIgY3k9IjIwLjUiIHI9IjEuNSIgZmlsbD0iI2ZmZiIvPgo8L3N2Zz4K"
 };
+var methods = {
+	fixedInputs: "registerFixedInputEditor",
+	schemaBundles: "registerSchemaBundle",
+	sourceEditors: "registerSourceEditor"
+};
+/** Registers at once, and again for each project until disposed. Kinds that the GUI lacks are left out. */
+function startRegistration(scratch, runtime, definitions) {
+	const { gui = {} } = scratch || {};
+	const api = gui.blockEditors;
+	if (!api || api.apiVersion !== 1) return void 0;
+	const kinds = Object.keys(methods).filter((kind) => definitions[kind] && typeof api[methods[kind]] === "function");
+	if (!kinds.length) return void 0;
+	const events = runtime || {};
+	const removers = [];
+	let registered = false;
+	let disposed = false;
+	let between = false;
+	const release = () => {
+		registered = false;
+		for (const remove of removers.splice(0).reverse()) remove();
+	};
+	const read = () => kinds.map((kind) => [methods[kind], definitions[kind]()]);
+	const add = (groups) => {
+		registered = true;
+		try {
+			for (const [method, group] of groups) for (const definition of group) {
+				const remove = api[method](definition);
+				if (typeof remove !== "function") throw new TypeError("Invalid block editor registration disposer.");
+				removers.push(remove);
+			}
+		} catch (error) {
+			release();
+			throw error;
+		}
+	};
+	const register = () => {
+		if (!disposed && !registered) add(read());
+	};
+	const refresh = () => {
+		if (disposed || between) return;
+		const groups = read();
+		release();
+		add(groups);
+	};
+	const restore = () => {
+		between = false;
+		try {
+			register();
+		} catch (error) {
+			console.error("Block editors were not registered again:", error);
+		}
+	};
+	const suspend = () => {
+		between = true;
+		release();
+	};
+	const dispose = () => {
+		if (disposed) return;
+		disposed = true;
+		if (events.off) {
+			events.off("RUNTIME_DISPOSED", suspend);
+			events.off("PROJECT_LOADED", restore);
+		}
+		release();
+	};
+	try {
+		register();
+		if (events.on) {
+			events.on("RUNTIME_DISPOSED", suspend);
+			events.on("PROJECT_LOADED", restore);
+		}
+	} catch (error) {
+		dispose();
+		throw error;
+	}
+	return {
+		register,
+		refresh,
+		betweenProjects: () => between,
+		dispose
+	};
+}
+/**
+* Registers fixed-input, JSON argument and source editors together, and again for each project,
+* until disposed. An extension that does this itself must stop, or its editors are registered
+* twice. Returns `undefined` when the GUI has none of the given kinds.
+*/
+function registerBlockEditors(scratch, runtime, definitions) {
+	const registration = startRegistration(scratch, runtime, definitions);
+	return registration && {
+		refresh: registration.refresh,
+		dispose: registration.dispose
+	};
+}
 var registry = Symbol.for("@kubohiroya/turbowarp-app-shell/runtime-controls-dock/v1");
 var edges = [
 	"top",
@@ -1010,33 +1116,6 @@ var fixedInputEditors = [{
 		"both"
 	], "none")]
 }];
-/** Register metadata only; the GUI startup capability owns editor activation. */
-function registerFixedInputEditors(scratch, definitions, runtimeOverride) {
-	const host = scratch;
-	const api = host.gui?.blockEditors;
-	if (!definitions.length || api?.apiVersion !== 1 || typeof api.registerFixedInputEditor !== "function") return () => {};
-	const runtime = runtimeOverride ?? host.vm?.runtime;
-	const removers = [];
-	let active = true;
-	const dispose = () => {
-		if (!active) return;
-		active = false;
-		runtime?.off?.("RUNTIME_DISPOSED", dispose);
-		for (const remove of removers.splice(0).reverse()) remove();
-	};
-	try {
-		for (const definition of definitions) {
-			const remove = api.registerFixedInputEditor.call(api, definition);
-			if (typeof remove !== "function") throw new TypeError("Invalid fixed input registration disposer.");
-			removers.push(remove);
-		}
-		runtime?.on?.("RUNTIME_DISPOSED", dispose);
-	} catch (error) {
-		dispose();
-		throw error;
-	}
-	return dispose;
-}
 var camera_intrinsics_v1_default = {
 	$schema: "https://json-schema.org/draft/2020-12/schema",
 	$id: "https://kubohiroya.github.io/turbowarp-camera-source/schema/camera-intrinsics-v1.json",
@@ -2899,25 +2978,6 @@ function createSourceEditorOptions(nowMs = Date.now) {
 		validationContext: context
 	}];
 }
-/** Optional capability: old GUIs continue executing blocks without editor registration. */
-function registerSourceEditors(scratch, nowMs = Date.now) {
-	const api = scratch?.gui?.blockEditors;
-	if (api?.apiVersion !== 1 || typeof api.registerSourceEditor !== "function") return () => {};
-	const removers = [];
-	try {
-		for (const options of createSourceEditorOptions(nowMs)) removers.push(api.registerSourceEditor(options));
-	} catch {
-		for (const remove of removers.reverse()) remove();
-		return () => {};
-	}
-	let active = true;
-	return () => {
-		if (active) {
-			active = false;
-			for (const remove of removers.reverse()) remove();
-		}
-	};
-}
 var block_definitions_default = {
 	extensionName: "Camera Source",
 	blocks: [
@@ -4453,34 +4513,17 @@ var CameraSourceExtension = class {
 		this.devices = [];
 		this.storedProfileOutcomes = /* @__PURE__ */ new Map();
 		this.storedProfilesGeneration = 0;
-		this.removeFixedEditors = () => {};
-		this.editorsReleased = false;
+		this.stopListening = () => {};
 		this.silentSwitch = createSilentSwitch();
 		this.dispose = () => {
-			Scratch.vm.runtime.off?.("RUNTIME_DISPOSED", this.handleRuntimeDisposed);
-			Scratch.vm.runtime.off?.("PROJECT_LOADED", this.restoreEditors);
-			this.editorsReleased = false;
-			this.removeEditors();
+			this.stopListening();
+			this.editors?.dispose();
 			this.tearDown();
 		};
 		this.handleRuntimeDisposed = () => {
-			this.removeEditors();
-			this.editorsReleased = true;
 			this.handleProjectBoundary();
 			this.standaloneControls?.dispose();
 			this.standaloneControls = null;
-		};
-		this.restoreEditors = () => {
-			if (!this.editorsReleased) return;
-			this.editorsReleased = false;
-			try {
-				this.removeSourceEditors = registerSourceEditors(Scratch);
-				this.removeFixedEditors = registerFixedInputEditors(Scratch, fixedInputEditors);
-			} catch (error) {
-				this.removeEditors();
-				this.editorsReleased = true;
-				console.error("The editors were not registered again:", error);
-			}
 		};
 		this.handleProjectBoundary = () => {
 			this.stopAllCameras();
@@ -4488,9 +4531,11 @@ var CameraSourceExtension = class {
 			this.profileError = void 0;
 			this.storedProfileOutcomes.clear();
 		};
-		this.removeSourceEditors = registerSourceEditors(Scratch);
+		this.editors = registerBlockEditors(Scratch, Scratch.vm.runtime, {
+			fixedInputs: () => fixedInputEditors,
+			sourceEditors: () => createSourceEditorOptions()
+		});
 		try {
-			this.removeFixedEditors = registerFixedInputEditors(Scratch, fixedInputEditors);
 			this.profileStore = options.profileStore ?? createIndexedDbCameraProfileStore();
 			this.profileChannel = this.openProfileChannel();
 			Scratch.vm.runtime[cameraSourceRuntimeKey] = this;
@@ -4507,10 +4552,11 @@ var CameraSourceExtension = class {
 				conditionsGeneration: (cameraId) => this.generationOf(cameraId)
 			});
 			Scratch.vm.runtime[cameraSourceCapabilityKey] = this.capability;
-			Scratch.vm.runtime.on?.("PROJECT_STOP_ALL", this.handleProjectBoundary);
-			Scratch.vm.runtime.on?.("PROJECT_LOADED", this.handleProjectBoundary);
-			Scratch.vm.runtime.on?.("RUNTIME_DISPOSED", this.handleRuntimeDisposed);
-			Scratch.vm.runtime.on?.("PROJECT_LOADED", this.restoreEditors);
+			this.stopListening = listen(Scratch.vm.runtime, {
+				PROJECT_STOP_ALL: this.handleProjectBoundary,
+				PROJECT_LOADED: this.handleProjectBoundary,
+				RUNTIME_DISPOSED: this.handleRuntimeDisposed
+			});
 		} catch (error) {
 			this.dispose();
 			throw error;
@@ -4712,10 +4758,6 @@ var CameraSourceExtension = class {
 		this.blockLeases.clear();
 		this.blockPreviewLeases.clear();
 	}
-	removeEditors() {
-		this.removeFixedEditors();
-		this.removeSourceEditors();
-	}
 	tearDown() {
 		this.stopAllCameras();
 		this.frameRotations.clear();
@@ -4725,8 +4767,6 @@ var CameraSourceExtension = class {
 		if (runtime["kubohiroyaCameraSourceCapability"] === this.capability) delete runtime[cameraSourceCapabilityKey];
 		this.profileChannel?.close();
 		this.silentSwitch.release();
-		Scratch.vm.runtime.off?.("PROJECT_STOP_ALL", this.handleProjectBoundary);
-		Scratch.vm.runtime.off?.("PROJECT_LOADED", this.handleProjectBoundary);
 	}
 	registerCameraProfile(args = {}) {
 		this.registerProfileText(args.PROFILE_JSON, (document) => document);
@@ -5487,7 +5527,7 @@ var CameraSourceExtension = class {
 		};
 	}
 };
-if (extensionConfig.unsandboxed && !Scratch.extensions.unsandboxed) throw new Error(`${extensionConfig.name} must run unsandboxed.`);
+requireUnsandboxed(Scratch, extensionConfig);
 Scratch.extensions.register(new CameraSourceExtension());
 
 })(Scratch);
