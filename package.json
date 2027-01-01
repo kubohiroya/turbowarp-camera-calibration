@@ -1,6 +1,6 @@
 {
   "name": "@kubohiroya/turbowarp-camera-calibration",
-  "version": "0.21.7",
+  "version": "0.21.8",
   "description": "A TurboWarp extension that calibrates a shared Camera Source camera and publishes its intrinsic calibration profile.",
   "author": {
     "name": "Hiroya Kubo",
@@ -105,7 +105,8 @@
   },
   "dependencies": {
     "comlink": "4.4.2",
-    "@kubohiroya/turbowarp-extension-data-editor": "^0.11.5",
+    "@kubohiroya/turbowarp-extension-data-editor": "^0.13.9",
+    "@kubohiroya/turbowarp-runtime-adapter": "0.7.2",
     "@kubohiroya/turbowarp-camera-source": "^0.27.0"
   },
   "sideEffects": [

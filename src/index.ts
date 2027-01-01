@@ -1,8 +1,7 @@
+import {requireUnsandboxed} from '@kubohiroya/turbowarp-runtime-adapter/extension';
 import {extensionConfig} from './config.js';
 import {CameraCalibrationExtension} from './extension.js';
 
-if (extensionConfig.unsandboxed && !Scratch.extensions.unsandboxed) {
-  throw new Error(`${extensionConfig.name} must run unsandboxed.`);
-}
+requireUnsandboxed(Scratch, extensionConfig);
 
 Scratch.extensions.register(new CameraCalibrationExtension());

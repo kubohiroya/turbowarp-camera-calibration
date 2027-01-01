@@ -3,7 +3,7 @@
 // Description: Calibrate a shared Camera Source camera and publish its intrinsic calibration profile.
 // By: Hiroya Kubo
 // License: MPL-2.0
-// Version: 0.21.7
+// Version: 0.21.8
 // Package: @kubohiroya/turbowarp-camera-calibration
 // Repository: https://github.com/kubohiroya/turbowarp-camera-calibration
 
@@ -49,6 +49,18 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 	enumerable: true
 }) : target, mod));
 var __toCommonJS = (mod) => __hasOwnProp.call(mod, "module.exports") ? mod["module.exports"] : __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+/** For a standalone script, before it registers an extension that cannot work in the sandbox. */
+function requireUnsandboxed({ extensions }, { name, unsandboxed }) {
+	if (unsandboxed && !extensions.unsandboxed) throw new Error(`${name} must run unsandboxed. When TurboWarp asks to load it, choose to run it without the sandbox.`);
+}
+/** Listens until the returned function is called. Does nothing without a runtime. */
+function listen(runtime, listeners) {
+	for (const [event, listener] of Object.entries(listeners)) runtime?.on?.(event, listener);
+	return () => {
+		const off = runtime?.off ?? runtime?.removeListener;
+		for (const [event, listener] of Object.entries(listeners)) off?.call(runtime, event, listener);
+	};
+}
 var extensionConfig = {
 	id: "kubohiroyacameracalibration",
 	slug: "camera-calibration",
@@ -60,73 +72,6 @@ var extensionConfig = {
 	docsURI: "https://kubohiroya.github.io/turbowarp-camera-calibration/",
 	blockIconURI: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3QgeD0iNCIgeT0iNCIgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiByeD0iNCIgZmlsbD0iI2ZmZmZmZiIgc3Ryb2tlPSIjNEM5N0ZGIiBzdHJva2Utd2lkdGg9IjIiLz48ZyBmaWxsPSIjNEM5N0ZGIj48cmVjdCB4PSI2IiB5PSI2IiB3aWR0aD0iOSIgaGVpZ2h0PSI5Ii8+PHJlY3QgeD0iMjQiIHk9IjYiIHdpZHRoPSI5IiBoZWlnaHQ9IjkiLz48cmVjdCB4PSIxNSIgeT0iMTUiIHdpZHRoPSI5IiBoZWlnaHQ9IjkiLz48cmVjdCB4PSIzMyIgeT0iMTUiIHdpZHRoPSI5IiBoZWlnaHQ9IjkiLz48cmVjdCB4PSI2IiB5PSIyNCIgd2lkdGg9IjkiIGhlaWdodD0iOSIvPjxyZWN0IHg9IjI0IiB5PSIyNCIgd2lkdGg9IjkiIGhlaWdodD0iOSIvPjxyZWN0IHg9IjE1IiB5PSIzMyIgd2lkdGg9IjkiIGhlaWdodD0iOSIvPjxyZWN0IHg9IjMzIiB5PSIzMyIgd2lkdGg9IjkiIGhlaWdodD0iOSIvPjwvZz48L3N2Zz4="
 };
-/**
-* The marker patterns of OpenCV's `DICT_4X4_50`.
-*
-* Fifty markers of sixteen bits: a hundred bytes, which is why the board can be
-* drawn in the page at all. The alternative was shipping OpenCV to the display
-* side to ask it, and OpenCV is eleven megabytes.
-*
-* Extracted from `cv.getPredefinedDictionary(cv.DICT_4X4_50)` rather than
-* transcribed, and checked against a board OpenCV drew itself: the first ten
-* markers of a 10x7 board read back bit for bit. A dictionary is an arbitrary
-* table, so a copy made any other way would be a copy nothing could check.
-*
-* Each entry is the 4x4 data grid, row-major, most significant bit at the top
-* left, a set bit meaning white.
-*/
-var DICT_4X4_50 = [
-	46386,
-	3994,
-	13101,
-	39238,
-	21662,
-	31181,
-	40494,
-	50418,
-	65242,
-	53078,
-	63889,
-	4519,
-	3767,
-	10767,
-	9393,
-	9790,
-	18021,
-	26112,
-	27742,
-	30383,
-	34443,
-	45099,
-	52437,
-	56706,
-	65095,
-	38001,
-	44260,
-	42324,
-	8483,
-	13423,
-	17429,
-	22450,
-	40655,
-	61643,
-	2222,
-	2345,
-	6261,
-	1279,
-	3574,
-	7258,
-	5912,
-	10792,
-	12940,
-	14514,
-	9448,
-	12011,
-	11583,
-	19300,
-	20526,
-	20499
-];
 var JsonSnapshotError = class extends Error {
 	constructor(kind, dataPath) {
 		super("JSON snapshot failed.");
@@ -7874,6 +7819,167 @@ function parseFixedNumberInput(input) {
 		value
 	}) : invalidNumber;
 }
+var methods = {
+	fixedInputs: "registerFixedInputEditor",
+	schemaBundles: "registerSchemaBundle",
+	sourceEditors: "registerSourceEditor"
+};
+/** Registers at once, and again for each project until disposed. Kinds that the GUI lacks are left out. */
+function startRegistration(scratch, runtime, definitions) {
+	const { gui = {} } = scratch || {};
+	const api = gui.blockEditors;
+	if (!api || api.apiVersion !== 1) return void 0;
+	const kinds = Object.keys(methods).filter((kind) => definitions[kind] && typeof api[methods[kind]] === "function");
+	if (!kinds.length) return void 0;
+	const events = runtime || {};
+	const removers = [];
+	let registered = false;
+	let disposed = false;
+	let between = false;
+	const release = () => {
+		registered = false;
+		for (const remove of removers.splice(0).reverse()) remove();
+	};
+	const read = () => kinds.map((kind) => [methods[kind], definitions[kind]()]);
+	const add = (groups) => {
+		registered = true;
+		try {
+			for (const [method, group] of groups) for (const definition of group) {
+				const remove = api[method](definition);
+				if (typeof remove !== "function") throw new TypeError("Invalid block editor registration disposer.");
+				removers.push(remove);
+			}
+		} catch (error) {
+			release();
+			throw error;
+		}
+	};
+	const register = () => {
+		if (!disposed && !registered) add(read());
+	};
+	const refresh = () => {
+		if (disposed || between) return;
+		const groups = read();
+		release();
+		add(groups);
+	};
+	const restore = () => {
+		between = false;
+		try {
+			register();
+		} catch (error) {
+			console.error("Block editors were not registered again:", error);
+		}
+	};
+	const suspend = () => {
+		between = true;
+		release();
+	};
+	const dispose = () => {
+		if (disposed) return;
+		disposed = true;
+		if (events.off) {
+			events.off("RUNTIME_DISPOSED", suspend);
+			events.off("PROJECT_LOADED", restore);
+		}
+		release();
+	};
+	try {
+		register();
+		if (events.on) {
+			events.on("RUNTIME_DISPOSED", suspend);
+			events.on("PROJECT_LOADED", restore);
+		}
+	} catch (error) {
+		dispose();
+		throw error;
+	}
+	return {
+		register,
+		refresh,
+		betweenProjects: () => between,
+		dispose
+	};
+}
+/**
+* Registers fixed-input, JSON argument and source editors together, and again for each project,
+* until disposed. An extension that does this itself must stop, or its editors are registered
+* twice. Returns `undefined` when the GUI has none of the given kinds.
+*/
+function registerBlockEditors(scratch, runtime, definitions) {
+	const registration = startRegistration(scratch, runtime, definitions);
+	return registration && {
+		refresh: registration.refresh,
+		dispose: registration.dispose
+	};
+}
+/**
+* The marker patterns of OpenCV's `DICT_4X4_50`.
+*
+* Fifty markers of sixteen bits: a hundred bytes, which is why the board can be
+* drawn in the page at all. The alternative was shipping OpenCV to the display
+* side to ask it, and OpenCV is eleven megabytes.
+*
+* Extracted from `cv.getPredefinedDictionary(cv.DICT_4X4_50)` rather than
+* transcribed, and checked against a board OpenCV drew itself: the first ten
+* markers of a 10x7 board read back bit for bit. A dictionary is an arbitrary
+* table, so a copy made any other way would be a copy nothing could check.
+*
+* Each entry is the 4x4 data grid, row-major, most significant bit at the top
+* left, a set bit meaning white.
+*/
+var DICT_4X4_50 = [
+	46386,
+	3994,
+	13101,
+	39238,
+	21662,
+	31181,
+	40494,
+	50418,
+	65242,
+	53078,
+	63889,
+	4519,
+	3767,
+	10767,
+	9393,
+	9790,
+	18021,
+	26112,
+	27742,
+	30383,
+	34443,
+	45099,
+	52437,
+	56706,
+	65095,
+	38001,
+	44260,
+	42324,
+	8483,
+	13423,
+	17429,
+	22450,
+	40655,
+	61643,
+	2222,
+	2345,
+	6261,
+	1279,
+	3574,
+	7258,
+	5912,
+	10792,
+	12940,
+	14514,
+	9448,
+	12011,
+	11583,
+	19300,
+	20526,
+	20499
+];
 var block_editor_fixed_inputs_schema_default = {
 	$schema: "https://json-schema.org/draft/2020-12/schema",
 	$id: "https://kubohiroya.github.io/turbowarp-camera-calibration/schemas/block-editor-fixed-inputs.schema.json",
@@ -8110,33 +8216,6 @@ var fixedInputEditors = [{
 		enumBinding("measureCameraBoardPose", "SCALE_SOURCE", ["nominal", "measured"], "trim")
 	]
 }];
-/** Register metadata only; the GUI startup capability owns editor activation. */
-function registerFixedInputEditors(scratch, definitions, runtimeOverride) {
-	const host = scratch;
-	const api = host.gui?.blockEditors;
-	if (!definitions.length || api?.apiVersion !== 1 || typeof api.registerFixedInputEditor !== "function") return () => {};
-	const runtime = runtimeOverride ?? host.vm?.runtime;
-	const removers = [];
-	let active = true;
-	const dispose = () => {
-		if (!active) return;
-		active = false;
-		runtime?.off?.("RUNTIME_DISPOSED", dispose);
-		for (const remove of removers.splice(0).reverse()) remove();
-	};
-	try {
-		for (const definition of definitions) {
-			const remove = api.registerFixedInputEditor.call(api, definition);
-			if (typeof remove !== "function") throw new TypeError("Invalid fixed input registration disposer.");
-			removers.push(remove);
-		}
-		runtime?.on?.("RUNTIME_DISPOSED", dispose);
-	} catch (error) {
-		dispose();
-		throw error;
-	}
-	return dispose;
-}
 function deepFreeze(value) {
 	if (value !== null && typeof value === "object") {
 		Object.values(value).forEach(deepFreeze);
@@ -11515,25 +11594,6 @@ function createSourceEditorOptions(nowMs = Date.now) {
 		validationContext: context
 	}];
 }
-/** Optional capability: old GUIs continue executing blocks without editor registration. */
-function registerSourceEditors(scratch, nowMs = Date.now) {
-	const api = scratch?.gui?.blockEditors;
-	if (api?.apiVersion !== 1 || typeof api.registerSourceEditor !== "function") return () => {};
-	const removers = [];
-	try {
-		for (const options of createSourceEditorOptions(nowMs)) removers.push(api.registerSourceEditor(options));
-	} catch {
-		for (const remove of removers.reverse()) remove();
-		return () => {};
-	}
-	let active = true;
-	return () => {
-		if (active) {
-			active = false;
-			for (const remove of removers.reverse()) remove();
-		}
-	};
-}
 var block_definitions_default = {
 	extensionName: "TurboWarp-Camera-Calibration",
 	blocks: [
@@ -14015,57 +14075,29 @@ function normalizeId(value, fallback = defaultCameraId) {
 }
 var CameraCalibrationExtension = class {
 	constructor(options = {}) {
-		this.removeFixedEditors = () => {};
-		this.editorsReleased = false;
 		this.handleProjectBoundary = () => {
 			this.controller.cancelAll();
-		};
-		this.releaseEditors = () => {
-			this.removeFixedEditors();
-			this.removeSourceEditors();
-			this.editorsReleased = true;
-		};
-		this.restoreEditors = () => {
-			if (!this.editorsReleased) return;
-			this.editorsReleased = false;
-			try {
-				this.removeSourceEditors = registerSourceEditors(Scratch, this.nowMilliseconds);
-				this.removeFixedEditors = registerFixedInputEditors(Scratch, fixedInputEditors, this.runtime);
-			} catch (error) {
-				this.releaseEditors();
-				console.error("The editors were not registered again:", error);
-			}
 		};
 		this.handleDisposed = () => {
 			this.controller.cleanupAll();
 		};
-		this.nowMilliseconds = options.nowMilliseconds;
-		this.removeSourceEditors = registerSourceEditors(Scratch, options.nowMilliseconds);
 		this.runtime = options.runtime ?? Scratch.vm.runtime;
-		try {
-			this.removeFixedEditors = registerFixedInputEditors(Scratch, fixedInputEditors, this.runtime);
-			const nowMilliseconds = options.nowMilliseconds;
-			this.controller = new CameraCalibrationController({
-				runtime: this.runtime,
-				backend: options.backend ?? openCvBackendFactory,
-				...nowMilliseconds ? { nowMilliseconds } : {}
-			});
-			this.runtime[runtimeCapabilityKey] = this.createCapability();
-			this.runtime.on?.("PROJECT_STOP_ALL", this.handleProjectBoundary);
-			this.runtime.on?.("PROJECT_LOADED", this.handleProjectBoundary);
-			this.runtime.on?.("RUNTIME_DISPOSED", this.handleDisposed);
-			this.runtime.on?.("RUNTIME_DISPOSED", this.releaseEditors);
-			this.runtime.on?.("PROJECT_LOADED", this.restoreEditors);
-		} catch (error) {
-			this.removeFixedEditors();
-			this.removeSourceEditors();
-			this.runtime.off?.("RUNTIME_DISPOSED", this.releaseEditors);
-			this.runtime.off?.("PROJECT_LOADED", this.restoreEditors);
-			this.runtime.off?.("PROJECT_STOP_ALL", this.handleProjectBoundary);
-			this.runtime.off?.("PROJECT_LOADED", this.handleProjectBoundary);
-			this.runtime.off?.("RUNTIME_DISPOSED", this.handleDisposed);
-			throw error;
-		}
+		const { nowMilliseconds } = options;
+		this.controller = new CameraCalibrationController({
+			runtime: this.runtime,
+			backend: options.backend ?? openCvBackendFactory,
+			...nowMilliseconds ? { nowMilliseconds } : {}
+		});
+		registerBlockEditors(Scratch, this.runtime, {
+			fixedInputs: () => fixedInputEditors,
+			sourceEditors: () => createSourceEditorOptions(nowMilliseconds)
+		});
+		this.runtime[runtimeCapabilityKey] = this.createCapability();
+		listen(this.runtime, {
+			PROJECT_STOP_ALL: this.handleProjectBoundary,
+			PROJECT_LOADED: this.handleProjectBoundary,
+			RUNTIME_DISPOSED: this.handleDisposed
+		});
 	}
 	getInfo() {
 		return {
@@ -14240,7 +14272,7 @@ var CameraCalibrationExtension = class {
 		};
 	}
 };
-if (extensionConfig.unsandboxed && !Scratch.extensions.unsandboxed) throw new Error(`${extensionConfig.name} must run unsandboxed.`);
+requireUnsandboxed(Scratch, extensionConfig);
 Scratch.extensions.register(new CameraCalibrationExtension());
 
 })(Scratch);

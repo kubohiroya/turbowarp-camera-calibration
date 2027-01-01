@@ -1,5 +1,7 @@
-import {fixedInputEditors, registerFixedInputEditors} from './fixed-input-editors.js';
-import {registerSourceEditors} from './source-editors.js';
+import {registerBlockEditors} from '@kubohiroya/turbowarp-extension-data-editor';
+import {listen} from '@kubohiroya/turbowarp-runtime-adapter/extension';
+import {fixedInputEditors} from './fixed-input-editors.js';
+import {createSourceEditorOptions} from './source-editors.js';
 import {extensionConfig} from './config';
 import definitions from './block-definitions.json';
 import {CameraCalibrationController} from './calibration/controller.js';
@@ -61,43 +63,24 @@ export class CameraCalibrationExtension implements TurboWarpExtension {
   private readonly runtime: TurboWarpRuntime;
   private capability: CameraCalibrationCapabilityV1 | undefined;
 
-  private removeSourceEditors: () => void;
-  private removeFixedEditors: () => void = () => {};
-  private readonly nowMilliseconds: (() => number) | undefined;
-  /**
-   * Loading a project disposes the runtime, which releases the editor registrations, but the
-   * extension stays loaded for the next project. Register them again once that project has loaded.
-   */
-  private editorsReleased = false;
-
   public constructor(options: CameraCalibrationExtensionOptions = {}) {
-    this.nowMilliseconds = options.nowMilliseconds;
-    this.removeSourceEditors = registerSourceEditors(Scratch, options.nowMilliseconds);
     this.runtime = options.runtime ?? Scratch.vm.runtime;
-    try {
-      this.removeFixedEditors = registerFixedInputEditors(Scratch, fixedInputEditors, this.runtime);
-      const nowMilliseconds = options.nowMilliseconds;
-      this.controller = new CameraCalibrationController({
-        runtime: this.runtime,
-        backend: options.backend ?? openCvBackendFactory,
-        ...(nowMilliseconds ? {nowMilliseconds} : {})
-      });
-      this.runtime[runtimeCapabilityKey] = this.createCapability();
-      this.runtime.on?.('PROJECT_STOP_ALL', this.handleProjectBoundary);
-      this.runtime.on?.('PROJECT_LOADED', this.handleProjectBoundary);
-      this.runtime.on?.('RUNTIME_DISPOSED', this.handleDisposed);
-      this.runtime.on?.('RUNTIME_DISPOSED', this.releaseEditors);
-      this.runtime.on?.('PROJECT_LOADED', this.restoreEditors);
-    } catch (error) {
-      this.removeFixedEditors();
-      this.removeSourceEditors();
-      this.runtime.off?.('RUNTIME_DISPOSED', this.releaseEditors);
-      this.runtime.off?.('PROJECT_LOADED', this.restoreEditors);
-      this.runtime.off?.('PROJECT_STOP_ALL', this.handleProjectBoundary);
-      this.runtime.off?.('PROJECT_LOADED', this.handleProjectBoundary);
-      this.runtime.off?.('RUNTIME_DISPOSED', this.handleDisposed);
-      throw error;
-    }
+    const {nowMilliseconds} = options;
+    this.controller = new CameraCalibrationController({
+      runtime: this.runtime,
+      backend: options.backend ?? openCvBackendFactory,
+      ...(nowMilliseconds ? {nowMilliseconds} : {})
+    });
+    registerBlockEditors(Scratch, this.runtime, {
+      fixedInputs: () => fixedInputEditors,
+      sourceEditors: () => createSourceEditorOptions(nowMilliseconds)
+    });
+    this.runtime[runtimeCapabilityKey] = this.createCapability();
+    listen(this.runtime, {
+      PROJECT_STOP_ALL: this.handleProjectBoundary,
+      PROJECT_LOADED: this.handleProjectBoundary,
+      RUNTIME_DISPOSED: this.handleDisposed
+    });
   }
 
   public getInfo(): Record<string, unknown> {
@@ -272,26 +255,6 @@ export class CameraCalibrationExtension implements TurboWarpExtension {
   /** Releases every camera lease when the project stops or is replaced. */
   private readonly handleProjectBoundary = (): void => {
     void this.controller.cancelAll();
-  };
-
-  /** Not final for the editors: they register again with the next project. */
-  private readonly releaseEditors = (): void => {
-    this.removeFixedEditors();
-    this.removeSourceEditors();
-    this.editorsReleased = true;
-  };
-
-  private readonly restoreEditors = (): void => {
-    if (!this.editorsReleased) return;
-    this.editorsReleased = false;
-    try {
-      this.removeSourceEditors = registerSourceEditors(Scratch, this.nowMilliseconds);
-      this.removeFixedEditors = registerFixedInputEditors(Scratch, fixedInputEditors, this.runtime);
-    } catch (error) {
-      // The VM emits PROJECT_LOADED while it loads the project, so throwing here would fail that load.
-      this.releaseEditors();
-      console.error('The editors were not registered again:', error);
-    }
   };
 
   /**
