@@ -4,7 +4,7 @@
 
 ## このデモ / This sample
 
-Camera Source 0.27.1を同梱しています。Startはカメラを取得し、実際の校正開始ブロックと自動撮影ブロックを呼びます。`Calibration state`・`Accepted samples`・`Guidance`・`Calibration error`に実状態を表示します。完了後もプレビューを見られます。Stopで校正セッションとカメラを解放します。プロファイルの自動保存/公開は行いません。
+Camera Source 0.28.0を同梱しています。Startはカメラを取得し、実際の校正開始ブロックと自動撮影ブロックを呼びます。`Calibration state`・`Accepted samples`・`Guidance`・`Calibration error`に実状態を表示します。完了後もプレビューを見られます。Stopで校正セッションとカメラを解放します。プロファイルの自動保存/公開は行いません。
 
 ### 印刷ボードと品質条件
 
@@ -14,7 +14,7 @@ Camera Source 0.27.1を同梱しています。Startはカメラを取得し、�
 - 20°〜45°傾けた異なる向き・距離・画面周辺を含む視点、ピント固定、ぶれなしが必要です。セッション中のcamera device/解像度/focus/zoom変更は避けます。投影した板は使わないでください。
 - 1枚の撮影、連続した同じ姿勢、fit errorだけでは校正精度を確認できません。実撮影・OpenCVによる検出/solve・hold-out精度と出力profileは未検証です。
 
-Camera Source 0.27.1 is embedded with provenance and license in `dependencies/`. Print the supplied A4 landscape SVG at 100%: 9×6 inner corners, 10×7 squares, nominal square 23.24 mm and marker 16.7328 mm. Start runs actual automatic calibration blocks. Manual solve needs ≥8 accepted views; automatic completion needs ≥12 with held-out views and 1.5 px limit. Vary tilt (20°–45°), distance and image position; fix focus and capture conditions. Physical detection, solving, hold-out accuracy and profile output remain unverified.
+Camera Source 0.28.0 is embedded with provenance and license in `dependencies/`. Print the supplied A4 landscape SVG at 100%: 9×6 inner corners, 10×7 squares, nominal square 23.24 mm and marker 16.7328 mm. Start runs actual automatic calibration blocks. Manual solve needs ≥8 accepted views; automatic completion needs ≥12 with held-out views and 1.5 px limit. Vary tilt (20°–45°), distance and image position; fix focus and capture conditions. Physical detection, solving, hold-out accuracy and profile output remain unverified.
 
 ## 操作 / Operation
 

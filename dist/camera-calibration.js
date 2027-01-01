@@ -3,7 +3,7 @@
 // Description: Calibrate a shared Camera Source camera and publish its intrinsic calibration profile.
 // By: Hiroya Kubo
 // License: MPL-2.0
-// Version: 0.21.8
+// Version: 0.21.9
 // Package: @kubohiroya/turbowarp-camera-calibration
 // Repository: https://github.com/kubohiroya/turbowarp-camera-calibration
 
@@ -7819,6 +7819,78 @@ function parseFixedNumberInput(input) {
 		value
 	}) : invalidNumber;
 }
+/** Reads a saved number. Spellings such as `001` are projections only; blank and nonfinite text throws. */
+function readFixedNumber(value) {
+	if (typeof value !== "string" && typeof value !== "number" || typeof value === "string" && value.trim() === "") throw new TypeError("Invalid numeric projection.");
+	const number = Number(value);
+	if (!Number.isFinite(number)) throw new TypeError("Invalid numeric projection.");
+	return number;
+}
+/** The text of a literal input. Throws for a reporter, which an editor never evaluates. */
+function fixedTextAt(snapshot, argument) {
+	const slot = snapshot.arguments[argument];
+	if (!slot || slot.kind !== "literal") throw new TypeError("A related literal is required.");
+	return String(slot.value);
+}
+/** The number of a literal input. Throws for a reporter and for text that is no number. */
+function fixedNumberAt(snapshot, argument) {
+	return readFixedNumber(fixedTextAt(snapshot, argument));
+}
+var validateCandidate = ({ argument, validate }, accepts) => (candidate, _context, snapshot) => {
+	try {
+		if (accepts(candidate) && (!validate || validate(candidate, snapshot))) return [];
+	} catch (_a) {}
+	return [{
+		path: argument,
+		message: "Check this value before saving."
+	}];
+};
+var labelled = ({ label }) => label === void 0 ? {} : { label };
+/** A number input: old spellings are shown, and only a strict new number is written. */
+function fixedNumberBinding(options) {
+	return {
+		argument: options.argument,
+		schemaBundle: options.schemaBundle,
+		control: {
+			kind: "number",
+			...labelled(options)
+		},
+		read: readFixedNumber,
+		encode(value) {
+			const parsed = parseFixedNumberInput(value);
+			if (parsed.kind !== "valid") throw new TypeError("Invalid new number.");
+			return parsed.token;
+		},
+		validateCandidate: validateCandidate(options, (candidate) => {
+			readFixedNumber(candidate);
+			return true;
+		})
+	};
+}
+/** A closed list of values. An unknown saved value is shown as it is until a choice replaces it. */
+function fixedChoiceBinding(options) {
+	const { choices, normalize = (value) => value } = options;
+	const known = (value) => choices.some((choice) => choice.value === value);
+	return {
+		argument: options.argument,
+		schemaBundle: options.schemaBundle,
+		control: {
+			kind: "enum",
+			...labelled(options),
+			choices
+		},
+		read(value) {
+			if (typeof value !== "string") throw new TypeError("Invalid string projection.");
+			const choice = normalize(value);
+			return known(choice) ? choice : value;
+		},
+		encode(value) {
+			if (typeof value !== "string" || !known(value)) throw new TypeError("Invalid new enum value.");
+			return value;
+		},
+		validateCandidate: validateCandidate(options, known)
+	};
+}
 var methods = {
 	fixedInputs: "registerFixedInputEditor",
 	schemaBundles: "registerSchemaBundle",
@@ -7913,6 +7985,171 @@ function registerBlockEditors(scratch, runtime, definitions) {
 		dispose: registration.dispose
 	};
 }
+var revision = "fixed-inputs-v1";
+var schemaPath = "schemas/block-editor-fixed-inputs.schema.json";
+var isNumeric = (schema) => schema.type === "number" || schema.type === "integer";
+function inBounds(schema, candidate) {
+	const number = readFixedNumber(candidate);
+	return (schema.type !== "integer" || Number.isInteger(number)) && (schema.minimum === void 0 || number >= schema.minimum) && (schema.maximum === void 0 || number <= schema.maximum) && (schema.exclusiveMinimum === void 0 || number > schema.exclusiveMinimum) && (!schema.enum || schema.enum.includes(number));
+}
+function schemaBundle(owner, opcode, argument, schema) {
+	const { repository } = owner;
+	const source = {
+		repository,
+		path: schemaPath,
+		symbol: `/$defs/${opcode}/properties/${argument}`
+	};
+	return {
+		identity: {
+			ownerId: repository,
+			contractId: `${opcode}.${argument}`,
+			revision,
+			variantId: "fixed"
+		},
+		dialect: "draft-07",
+		root: {
+			retrievalUri: `${owner.schemas.$id}?binding=${opcode}.${argument}`,
+			document: schema,
+			artifact: {
+				role: "canonical-schema",
+				source
+			}
+		},
+		resources: [],
+		provenance: {
+			canonicalSources: [
+				source,
+				{
+					repository,
+					path: "src/block-definitions.json"
+				},
+				{
+					repository,
+					path: "src/extension.ts",
+					symbol: opcode
+				}
+			],
+			generatedFiles: [],
+			referenceSchemas: [],
+			generationSources: []
+		}
+	};
+}
+function binding(owner, opcode, argument, schema) {
+	const { projectChoice = (_opcode, _argument, value) => value, validate = () => true } = owner;
+	const numeric = isNumeric(schema);
+	const options = {
+		argument,
+		schemaBundle: schemaBundle(owner, opcode, argument, schema),
+		validate: (candidate, snapshot) => (!numeric || inBounds(schema, candidate)) && validate(opcode, argument, candidate, snapshot)
+	};
+	return numeric ? fixedNumberBinding(options) : fixedChoiceBinding({
+		...options,
+		choices: schema.enum.map((value) => ({
+			value: String(value),
+			label: String(value)
+		})),
+		normalize: (value) => projectChoice(opcode, argument, value)
+	});
+}
+/**
+* Registers `definitions` again for each project, until disposed. An extension that does this itself
+* must stop, or its editors are registered twice. Returns `undefined` without GUI support.
+*/
+function registerFixedInputDefinitions(scratch, runtime, definitions) {
+	const registration = startRegistration(scratch, runtime, { fixedInputs: () => definitions });
+	return registration && registration.dispose;
+}
+/** Builds and registers the fixed-input editors of an extension from its ID, its schemas and its own rules. */
+function createFixedInputOwnerEditors(owner) {
+	const { extensionId, repository } = owner;
+	const options = () => Object.entries(owner.schemas.$defs).map(([opcode, { properties }]) => ({
+		apiVersion: 1,
+		extensionId,
+		editorId: `${extensionId}.fixed.${opcode}`,
+		opcodes: [`${extensionId}_${opcode}`],
+		contractId: `${repository}.${opcode}.fixed`,
+		contractRevision: revision,
+		validationContext: () => ({
+			consumerId: repository,
+			nowMs: 0,
+			settings: null
+		}),
+		bindings: Object.entries(properties).map(([argument, schema]) => binding(owner, opcode, argument, schema))
+	}));
+	return {
+		options,
+		register(scratch, runtime, visibleBlocks) {
+			const visible = new Set(visibleBlocks.map((block) => `${extensionId}_${(block || {}).opcode}`));
+			return registerFixedInputDefinitions(scratch, runtime, options().filter(({ opcodes }) => opcodes.some((opcode) => visible.has(opcode))));
+		}
+	};
+}
+var block_editor_fixed_inputs_schema_default = {
+	$schema: "https://json-schema.org/draft/2020-12/schema",
+	$id: "https://kubohiroya.github.io/turbowarp-camera-calibration/schemas/block-editor-fixed-inputs.schema.json",
+	$defs: {
+		"startCameraCalibration": {
+			"type": "object",
+			"properties": {
+				"COLUMNS": {
+					"type": "integer",
+					"minimum": 3,
+					"maximum": 20
+				},
+				"ROWS": {
+					"type": "integer",
+					"minimum": 3,
+					"maximum": 20
+				},
+				"SQUARE_METERS": {
+					"type": "number",
+					"exclusiveMinimum": 0,
+					"maximum": 1
+				},
+				"MARKER_METERS": {
+					"type": "number",
+					"exclusiveMinimum": 0
+				},
+				"MAX_ERROR_PX": {
+					"type": "number",
+					"exclusiveMinimum": 0,
+					"maximum": 100
+				}
+			},
+			"additionalProperties": false
+		},
+		"measureCameraBoardPose": {
+			"type": "object",
+			"properties": {
+				"COLUMNS": {
+					"type": "integer",
+					"minimum": 3,
+					"maximum": 20
+				},
+				"ROWS": {
+					"type": "integer",
+					"minimum": 3,
+					"maximum": 20
+				},
+				"SQUARE_METERS": {
+					"type": "number",
+					"exclusiveMinimum": 0,
+					"maximum": 1
+				},
+				"MARKER_METERS": {
+					"type": "number",
+					"exclusiveMinimum": 0
+				},
+				"SCALE_SOURCE": {
+					"type": "string",
+					"enum": ["nominal", "measured"]
+				}
+			},
+			"additionalProperties": false
+		}
+	}
+};
 /**
 * The marker patterns of OpenCV's `DICT_4X4_50`.
 *
@@ -7980,242 +8217,28 @@ var DICT_4X4_50 = [
 	20526,
 	20499
 ];
-var block_editor_fixed_inputs_schema_default = {
-	$schema: "https://json-schema.org/draft/2020-12/schema",
-	$id: "https://kubohiroya.github.io/turbowarp-camera-calibration/schemas/block-editor-fixed-inputs.schema.json",
-	$defs: {
-		"startCameraCalibration": {
-			"type": "object",
-			"properties": {
-				"COLUMNS": {
-					"type": "integer",
-					"minimum": 3,
-					"maximum": 20
-				},
-				"ROWS": {
-					"type": "integer",
-					"minimum": 3,
-					"maximum": 20
-				},
-				"SQUARE_METERS": {
-					"type": "number",
-					"exclusiveMinimum": 0,
-					"maximum": 1
-				},
-				"MARKER_METERS": {
-					"type": "number",
-					"exclusiveMinimum": 0
-				},
-				"MAX_ERROR_PX": {
-					"type": "number",
-					"exclusiveMinimum": 0,
-					"maximum": 100
-				}
-			},
-			"additionalProperties": false
-		},
-		"measureCameraBoardPose": {
-			"type": "object",
-			"properties": {
-				"COLUMNS": {
-					"type": "integer",
-					"minimum": 3,
-					"maximum": 20
-				},
-				"ROWS": {
-					"type": "integer",
-					"minimum": 3,
-					"maximum": 20
-				},
-				"SQUARE_METERS": {
-					"type": "number",
-					"exclusiveMinimum": 0,
-					"maximum": 1
-				},
-				"MARKER_METERS": {
-					"type": "number",
-					"exclusiveMinimum": 0
-				},
-				"SCALE_SOURCE": {
-					"type": "string",
-					"enum": ["nominal", "measured"]
-				}
-			},
-			"additionalProperties": false
-		}
-	}
-};
-/** Canonical fixed field fragments; URI is identity only, never fetched. */
-function fixedInputBundle(opcode, argument) {
-	const source = {
-		repository: "turbowarp-camera-calibration",
-		path: "schemas/block-editor-fixed-inputs.schema.json",
-		symbol: `#/$defs/${opcode}/properties/${argument}`
-	};
-	const definitions = block_editor_fixed_inputs_schema_default.$defs;
-	return {
-		identity: {
-			ownerId: "turbowarp-camera-calibration",
-			contractId: "fixed-inputs",
-			revision: "1",
-			variantId: opcode + "." + argument
-		},
-		dialect: "2020-12",
-		root: {
-			retrievalUri: block_editor_fixed_inputs_schema_default.$id,
-			document: definitions[opcode].properties[argument],
-			artifact: {
-				role: "canonical-schema",
-				source
-			}
-		},
-		resources: [],
-		provenance: {
-			canonicalSources: [source, ...[
-				{
-					"repository": "turbowarp-camera-calibration",
-					"path": "src/calibration/controller.ts",
-					"symbol": "normalizeBoard / normalizeStartOptions / boardMarkerCount"
-				},
-				{
-					"repository": "turbowarp-camera-calibration",
-					"path": "src/board/aruco.ts",
-					"symbol": "DICT_4X4_50"
-				},
-				{
-					"repository": "turbowarp-camera-calibration",
-					"path": "src/extension.ts",
-					"symbol": "readScaleSource"
-				}
-			]],
-			generatedFiles: [{
-				repository: "turbowarp-camera-calibration",
-				path: "docs/schemas/block-editor-fixed-inputs.schema.json"
-			}],
-			generationSources: [{
-				repository: "turbowarp-camera-calibration",
-				path: "scripts/generate-fixed-input-docs.mjs"
-			}],
-			referenceSchemas: []
-		}
-	};
-}
-var invalid$1 = () => [{ message: "Invalid fixed input." }];
-function number(value) {
-	if (typeof value !== "number" && typeof value !== "string" || typeof value === "string" && value.trim() === "") throw new TypeError("Unrepresentable numeric literal.");
-	const result = Number(value);
-	if (!Number.isFinite(result)) throw new TypeError("Nonfinite numeric literal.");
-	return result;
-}
-function snapshotNumber(snapshot, argument) {
-	const slot = snapshot.arguments[argument];
-	if (slot?.kind !== "literal") throw new TypeError("A related literal is required.");
-	return number(slot.value);
-}
-function numericBinding(opcode, argument) {
-	return {
-		argument,
-		schemaBundle: fixedInputBundle(opcode, argument),
-		control: {
-			label: argument,
-			kind: "number"
-		},
-		read: number,
-		encode(value) {
-			const parsed = parseFixedNumberInput(value);
-			if (parsed.kind !== "valid") throw new TypeError("Invalid numeric token.");
-			return parsed.token;
-		},
-		validateCandidate(candidate, _context, finalSnapshot) {
-			try {
-				number(candidate);
-				return ownerCheck(opcode, argument, candidate, finalSnapshot) ? [] : invalid$1();
-			} catch {
-				return invalid$1();
-			}
-		}
-	};
-}
-function enumBinding(opcode, argument, choices, normalization) {
-	const project = (value) => {
-		if (typeof value !== "string") return value;
-		const normalized = normalization === "none" ? value : normalization === "trim" ? value.trim() : value.trim().toLowerCase();
-		return choices.includes(normalized) ? normalized : value;
-	};
-	return {
-		argument,
-		schemaBundle: fixedInputBundle(opcode, argument),
-		control: {
-			label: argument,
-			kind: "enum",
-			choices: choices.map((value) => ({ value }))
-		},
-		read: project,
-		encode(value) {
-			if (typeof value !== "string" || !choices.includes(value)) throw new TypeError("Choose a known value.");
-			return value;
-		},
-		validateCandidate(candidate, _context, finalSnapshot) {
-			try {
-				return typeof candidate === "string" && choices.includes(candidate) && ownerCheck(opcode, argument, candidate, finalSnapshot) ? [] : invalid$1();
-			} catch {
-				return invalid$1();
-			}
-		}
-	};
-}
-function ownerCheck(_opcode, argument, candidate, snapshot) {
+/** The pairs `normalizeBoard` of calibration/controller.ts accepts. A reporter beside the edited input refuses the save. */
+function validate(_opcode, argument, _candidate, snapshot) {
+	const at = (name) => fixedNumberAt(snapshot, name);
 	if (argument === "COLUMNS" || argument === "ROWS") {
-		const columns = argument === "COLUMNS" ? number(candidate) : snapshotNumber(snapshot, "COLUMNS");
-		const rows = argument === "ROWS" ? number(candidate) : snapshotNumber(snapshot, "ROWS");
-		return Number.isInteger(columns) && Number.isInteger(rows) && columns >= 3 && columns <= 20 && rows >= 3 && rows <= 20 && Math.floor((columns + 1) * (rows + 1) / 2) <= DICT_4X4_50.length;
+		const columns = at("COLUMNS");
+		const rows = at("ROWS");
+		return [columns, rows].every((count) => Number.isInteger(count) && count >= 3 && count <= 20) && Math.floor((columns + 1) * (rows + 1) / 2) <= DICT_4X4_50.length;
 	}
 	if (argument === "MARKER_METERS" || argument === "SQUARE_METERS") {
-		const marker = argument === "MARKER_METERS" ? number(candidate) : snapshotNumber(snapshot, "MARKER_METERS");
-		const square = argument === "SQUARE_METERS" ? number(candidate) : snapshotNumber(snapshot, "SQUARE_METERS");
-		return marker > 0 && square > 0 && square <= 1 && marker < square;
+		const marker = at("MARKER_METERS");
+		const square = at("SQUARE_METERS");
+		return marker > 0 && square <= 1 && marker < square;
 	}
 	return true;
 }
-var extensionId = "kubohiroyacameracalibration";
-var validationContext = () => ({
-	consumerId: "turbowarp-camera-calibration",
-	nowMs: 0,
-	settings: null
-});
-var fixedInputEditors = [{
-	apiVersion: 1,
-	extensionId,
-	editorId: "startCameraCalibration-fixed",
-	opcodes: [`${extensionId}_startCameraCalibration`],
-	contractId: "turbowarp-camera-calibration/startCameraCalibration",
-	contractRevision: "1",
-	validationContext,
-	readOnlyArguments: [],
-	bindings: [
-		numericBinding("startCameraCalibration", "COLUMNS"),
-		numericBinding("startCameraCalibration", "ROWS"),
-		numericBinding("startCameraCalibration", "SQUARE_METERS"),
-		numericBinding("startCameraCalibration", "MARKER_METERS"),
-		numericBinding("startCameraCalibration", "MAX_ERROR_PX")
-	]
-}, {
-	apiVersion: 1,
-	extensionId,
-	editorId: "measureCameraBoardPose-fixed",
-	opcodes: [`${extensionId}_measureCameraBoardPose`],
-	contractId: "turbowarp-camera-calibration/measureCameraBoardPose",
-	contractRevision: "1",
-	validationContext,
-	readOnlyArguments: [],
-	bindings: [
-		numericBinding("measureCameraBoardPose", "COLUMNS"),
-		numericBinding("measureCameraBoardPose", "ROWS"),
-		numericBinding("measureCameraBoardPose", "SQUARE_METERS"),
-		numericBinding("measureCameraBoardPose", "MARKER_METERS"),
-		enumBinding("measureCameraBoardPose", "SCALE_SOURCE", ["nominal", "measured"], "trim")
-	]
-}];
+var fixedInputEditors = createFixedInputOwnerEditors({
+	extensionId: extensionConfig.id,
+	repository: "turbowarp-camera-calibration",
+	schemas: block_editor_fixed_inputs_schema_default,
+	projectChoice: (_opcode, _argument, value) => value.trim(),
+	validate
+}).options();
 function deepFreeze(value) {
 	if (value !== null && typeof value === "object") {
 		Object.values(value).forEach(deepFreeze);
@@ -11549,21 +11572,6 @@ function validateCalibrationSource(source, context) {
 		})
 	};
 }
-function checkedSource(value) {
-	return value.result.kind === "valid" ? {
-		source: value.source,
-		result: {
-			kind: "valid",
-			diagnostics: []
-		}
-	} : {
-		source: value.source,
-		result: {
-			kind: value.result.kind,
-			diagnostics: value.result.diagnostics
-		}
-	};
-}
 function createSourceEditorOptions(nowMs = Date.now) {
 	const context = () => ({
 		consumerId: extensionConfig.id,
@@ -11589,7 +11597,7 @@ function createSourceEditorOptions(nowMs = Date.now) {
 					data: decoded.data
 				};
 			},
-			validateSource: (source, context) => checkedSource(validateCalibrationSource(source, context))
+			validateSource: (source, context) => validateCalibrationSource(source, context)
 		}],
 		validationContext: context
 	}];

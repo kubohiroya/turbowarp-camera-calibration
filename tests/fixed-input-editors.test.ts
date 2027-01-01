@@ -41,7 +41,7 @@ it('covers the exact planned editable and readonly arguments without changing bl
  for(const id of [...targets.editable,...targets.readonly]) {const [opcode,arg]=id.split('.');expect(definitionsByOpcode.find(b=>b.opcode===opcode)?.arguments).toHaveProperty(arg!);}
 });
 it('compiles every single-field bundle and resolves its exact canonical JSON pointer',()=>{
- for(const option of fixedInputEditors)for(const b of option.bindings){expect(compileSchemaBundle(b.schemaBundle).kind).toBe('compiled');const pointer=b.schemaBundle.root.artifact.source.symbol!;let at:unknown=document;for(const token of pointer.slice(2).split('/'))at=(at as Record<string,unknown>)[token];expect(at).toEqual(b.schemaBundle.root.document);}
+ for(const option of fixedInputEditors)for(const b of option.bindings){expect(compileSchemaBundle(b.schemaBundle).kind).toBe('compiled');const pointer=b.schemaBundle.root.artifact.source.symbol!;let at:unknown=document;for(const token of pointer.replace(/^#?\//u, '').split('/'))at=(at as Record<string,unknown>)[token];expect(at).toEqual(b.schemaBundle.root.document);}
 });
 it('preserves old numeric aliases and unknown enums without no-op re-encoding',()=>{
  for(const option of fixedInputEditors) for(const b of option.bindings){const raw=b.control?.kind==='number'?'0x10':' unknown current ';const f=fixture(option,{[b.argument]:raw});const r=f.def.prepareFixedSave(f.draft,f.snapshot);expect(r).toMatchObject({kind:'ready',changes:[]});expect(f.snapshot.arguments[b.argument]).toEqual({kind:'literal',value:raw});}

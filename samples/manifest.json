@@ -9,9 +9,9 @@
         "id": "kubohiroyacamerasource",
         "unsandboxed": true,
         "bundle": "samples/dependencies/camera-source.js",
-        "sha256": "2e027b182f011bd5aa3dc3062bdc4364f81202d29e52996372142e825a3cfa4a",
-        "version": "0.27.1",
-        "source": "https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-camera-source@0.27.1/dist/camera-source.js",
+        "sha256": "843e8bc1d53e6bcb5ad4ac0d5ed1a927860fe3f5b4e9f648b22dfa622e801f5b",
+        "version": "0.28.0",
+        "source": "https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-camera-source@0.28.0/dist/camera-source.js",
         "license": "MPL-2.0"
       }
     ]

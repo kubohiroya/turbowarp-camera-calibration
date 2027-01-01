@@ -35,7 +35,7 @@ version `4.4.2`, distributed under the Apache License 2.0.
 
 The contract this extension talks to is imported from
 [`@kubohiroya/turbowarp-camera-source`](https://github.com/kubohiroya/turbowarp-camera-source) at the
-exact npm version `0.27.0`
+exact npm version `0.28.0`
 (resolved by the committed `pnpm-lock.yaml`), through its `./runtime` sub-entry: the camera lease, the runtime capability,
 and the intrinsic profile document. That runtime entry contains declarations and a few string
 constants; its built form imports nothing, so using this entry adds no camera controller or
@@ -54,7 +54,7 @@ package's explicit editor entry and optional Source/Form registration.
 
 The pure Schema engine and diagnostic helpers used by the explicit `./editor-schema` entry
 and optional Source/Form registration
-come from `@kubohiroya/turbowarp-extension-data-editor/schema`, at exact npm version `0.13.9`
+come from `@kubohiroya/turbowarp-extension-data-editor/schema`, at exact npm version `0.13.10`
 (resolved by the committed `pnpm-lock.yaml`).
 The package's `registerBlockEditors` also hands the editor declarations to the GUI.
 They do not introduce the RJSF UI into the runtime bundle. Extension Data Editor is distributed
