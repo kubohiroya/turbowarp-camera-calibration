@@ -54,10 +54,17 @@ package's explicit editor entry and optional Source/Form registration.
 
 The pure Schema engine and diagnostic helpers used by the explicit `./editor-schema` entry
 and optional Source/Form registration
-come from `@kubohiroya/turbowarp-extension-data-editor/schema`, at exact npm version `0.11.5`
+come from `@kubohiroya/turbowarp-extension-data-editor/schema`, at exact npm version `0.13.9`
 (resolved by the committed `pnpm-lock.yaml`).
+The package's `registerBlockEditors` also hands the editor declarations to the GUI.
 They do not introduce the RJSF UI into the runtime bundle. Extension Data Editor is distributed
 under the Mozilla Public License 2.0.
+
+## Runtime Adapter
+
+The check for unsandboxed loading, the runtime event subscription and the Scratch host types come
+from `@kubohiroya/turbowarp-runtime-adapter`, at exact npm version `0.7.2`. Runtime Adapter is
+distributed under the Mozilla Public License 2.0.
 
 ## This extension
 
