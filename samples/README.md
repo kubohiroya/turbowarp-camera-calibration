@@ -37,10 +37,9 @@ A physical camera, permission, HTTPS and unsandboxed execution are required. Sil
 `manifest.json` に配信先、拡張ID、依存bundleのSHA256、期待値を記録します。`project.json` と自作SVGを編集し、`.nvmrc` のNode.jsで以下を実行してください。
 
 ```bash
-node scripts/build-samples.mjs
-node scripts/build-samples.mjs --check
-node --test scripts/verify-samples.mjs
-node scripts/prepare-pages.mjs
+pnpm run samples:build
+pnpm run samples:check
+pnpm run pages:build
 ```
 
-SB3は追加依存なしで決定的に生成しコミットします。unsandboxed bundleはSB3へ同梱します。Pagesは既存docs、dist、SB3、印刷素材を`_site`へまとめます。本体の既定フラグは変更しません。切戻しはPRをrevertしPagesを再配信します。
+SB3は決定的に生成しコミットします。unsandboxed bundleはSB3へ同梱します。Pagesは既存docs、dist、SB3、印刷素材を`_site`へまとめます。本体の既定フラグは変更しません。切戻しはPRをrevertしPagesを再配信します。
