@@ -284,12 +284,13 @@ export class CameraCalibrationExtension implements TurboWarpExtension {
   private readonly restoreEditors = (): void => {
     if (!this.editorsReleased) return;
     this.editorsReleased = false;
-    this.removeSourceEditors = registerSourceEditors(Scratch, this.nowMilliseconds);
     try {
+      this.removeSourceEditors = registerSourceEditors(Scratch, this.nowMilliseconds);
       this.removeFixedEditors = registerFixedInputEditors(Scratch, fixedInputEditors, this.runtime);
     } catch (error) {
+      // The VM emits PROJECT_LOADED while it loads the project, so throwing here would fail that load.
       this.releaseEditors();
-      throw error;
+      console.error('The editors were not registered again:', error);
     }
   };
 

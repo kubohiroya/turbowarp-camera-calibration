@@ -14028,12 +14028,12 @@ var CameraCalibrationExtension = class {
 		this.restoreEditors = () => {
 			if (!this.editorsReleased) return;
 			this.editorsReleased = false;
-			this.removeSourceEditors = registerSourceEditors(Scratch, this.nowMilliseconds);
 			try {
+				this.removeSourceEditors = registerSourceEditors(Scratch, this.nowMilliseconds);
 				this.removeFixedEditors = registerFixedInputEditors(Scratch, fixedInputEditors, this.runtime);
 			} catch (error) {
 				this.releaseEditors();
-				throw error;
+				console.error("The editors were not registered again:", error);
 			}
 		};
 		this.handleDisposed = () => {

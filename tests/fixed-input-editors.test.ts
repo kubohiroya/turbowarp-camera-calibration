@@ -120,3 +120,22 @@ it('registers the editors again for each project the extension stays loaded for'
   expect(registerFixedInputEditor).toHaveBeenCalledTimes(fixedCount*3);expect(registerSourceEditor).toHaveBeenCalledTimes(sourceCount*3);
  } finally {vi.unstubAllGlobals();}
 });
+it('does not fail the project load when the editors cannot be registered again', () => {
+  let refuse = false;
+  const live = new Set<object>();
+  const add = () => {const entry = {};live.add(entry);return () => {live.delete(entry);};};
+  const registerFixedInputEditor = () => {if (refuse) throw new Error('refused');return add();};
+  const host = scratchHost({apiVersion: 1, registerFixedInputEditor, registerSourceEditor: add});vi.stubGlobal('Scratch', host);
+  const emit = (event: string) => {for (const f of [...host.callbacks.get(event) ?? []]) f();};
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    new CameraCalibrationExtension({});
+    const count = live.size;
+    expect(count).toBeGreaterThan(0);
+    emit('RUNTIME_DISPOSED');refuse = true;
+    expect(() => emit('PROJECT_LOADED')).not.toThrow();
+    expect(live.size).toBe(0);expect(error).toHaveBeenCalledTimes(1);
+    refuse = false;emit('RUNTIME_DISPOSED');emit('PROJECT_LOADED');
+    expect(live.size).toBe(count);
+  } finally {error.mockRestore();vi.unstubAllGlobals();}
+});
