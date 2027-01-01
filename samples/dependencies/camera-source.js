@@ -4,6 +4,9 @@
 // By: Hiroya Kubo
 // License: MPL-2.0
 // Unsandboxed: required
+// Version: 0.27.1
+// Package: @kubohiroya/turbowarp-camera-source
+// Repository: https://github.com/kubohiroya/turbowarp-camera-source
 // Description[ja]: 1つのカメラ映像を複数のTurboWarp機能拡張で共有します。
 
 (function (Scratch) {
@@ -17,7 +20,7 @@ var extensionConfig = {
 	author: "Hiroya Kubo",
 	license: "MPL-2.0",
 	unsandboxed: true,
-	blockIconURI: `data:image/svg+xml,${encodeURIComponent("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\"><circle cx=\"17\" cy=\"24\" r=\"9\" fill=\"none\" stroke=\"#4C97FF\" stroke-width=\"3\"/><circle cx=\"17\" cy=\"24\" r=\"3.4\" fill=\"#4C97FF\"/><path d=\"M30 24h10M29 17l9-5M29 31l9 5\" fill=\"none\" stroke=\"#59C059\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 20h24a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V24a4 4 0 0 1 4-4Z\"/><path d=\"m40 29 14-9v24l-14-9\"/></g></svg>")}`
+	blockIconURI: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+CiAgPHBhdGggZD0ibTEzIDE2IDMtN2gxNWw0IDdaIiBmaWxsPSIjNEM5N0ZGIi8+CiAgPHJlY3QgeD0iNCIgeT0iMTUiIHdpZHRoPSI0MCIgaGVpZ2h0PSIyOCIgcng9IjUiIGZpbGw9IiM0Qzk3RkYiLz4KICA8cmVjdCB4PSI4IiB5PSIyMCIgd2lkdGg9IjciIGhlaWdodD0iMyIgcng9IjEiIGZpbGw9IiNmZmYiLz4KICA8Y2lyY2xlIGN4PSIyNyIgY3k9IjI5IiByPSI5IiBmaWxsPSIjZmZmIi8+PGNpcmNsZSBjeD0iMjciIGN5PSIyOSIgcj0iNS41IiBmaWxsPSIjNTlDMDU5Ii8+CiAgPGNpcmNsZSBjeD0iMzguNSIgY3k9IjIwLjUiIHI9IjEuNSIgZmlsbD0iI2ZmZiIvPgo8L3N2Zz4K"
 };
 var registry = Symbol.for("@kubohiroya/turbowarp-app-shell/runtime-controls-dock/v1");
 var edges = [
@@ -64,29 +67,37 @@ function createRuntimeControlsDock(options) {
 	const root = document.createElement("div");
 	root.setAttribute("data-runtime-controls-dock", "true");
 	const style = document.createElement("style");
-	style.textContent = `[data-runtime-controls-dock] {position:fixed;z-index:2147483000;display:flex;align-items:center;gap:4px;font:14px/1.4 sans-serif;color:#25354a;max-width:100vw;max-height:100vh}
+	const tokens = (dark) => `color-scheme:var(--color-scheme,${dark ? "dark" : "light"});--rdock-bg:var(--ui-modal-background,var(--ui-primary,${dark ? "#1f2633" : "#fff"}));--rdock-fg:var(--ui-modal-foreground,var(--text-primary,${dark ? "#e6edf5" : "#25354a"}));--rdock-border:var(--ui-black-transparent,${dark ? "#5c6b7d" : "#9aa8b8"});--rdock-divider:var(--ui-black-transparent,${dark ? "#3a4656" : "#d8e0ea"});--rdock-surface:var(--ui-secondary,${dark ? "#2a3342" : "#f5f8fc"});--rdock-hover:var(--ui-tertiary,${dark ? "#34435a" : "#dae5f4"});--rdock-input:var(--input-background,${dark ? "#2a3342" : "#f5f8fc"});--rdock-bar:var(--popover-background,${dark ? "#1f2633ef" : "#f5f8fcef"});--rdock-accent:var(--looks-secondary,var(--link-color,${dark ? "#7aa7ea" : "#2864bd"}));--rdock-selected:color-mix(in srgb,var(--rdock-accent) 18%,var(--rdock-bg));--rdock-shadow:${dark ? "#0008" : "#0003"}`;
+	const themed = "[data-runtime-controls-dock], [data-runtime-dock-settings], [data-runtime-dock-panel]";
+	style.textContent = `${themed} {${tokens(false)}}
+@media (prefers-color-scheme: dark) {${themed} {${tokens(true)}}}
+[data-runtime-controls-dock] {position:fixed;z-index:2147483000;display:flex;align-items:center;gap:4px;font:14px/1.4 sans-serif;color:var(--rdock-fg);max-width:100vw;max-height:100vh}
 [data-runtime-controls-dock][hidden], [data-runtime-controls-dock] [hidden] {display:none!important}
 [data-runtime-controls-dock] button, [data-runtime-controls-dock] select {font:inherit;color:inherit;cursor:pointer}
-[data-runtime-controls-dock] button:focus-visible, [data-runtime-controls-dock] select:focus-visible {outline:3px solid #2864bd;outline-offset:2px}
-[data-runtime-dock-bar] {display:flex;gap:6px;padding:8px;border:1px solid #9aa8b8;border-radius:14px;background:#f5f8fceF;box-shadow:0 3px 16px #0003;backdrop-filter:blur(16px);overflow:auto;max-width:calc(100vw - 16px);max-height:calc(100vh - 48px)}
+[data-runtime-controls-dock] button:focus-visible, [data-runtime-controls-dock] select:focus-visible {outline:3px solid var(--rdock-accent);outline-offset:2px}
+[data-runtime-dock-bar] {display:flex;gap:6px;padding:8px;border:1px solid var(--rdock-border);border-radius:14px;background:var(--rdock-bar);box-shadow:0 3px 16px var(--rdock-shadow);backdrop-filter:blur(16px);overflow:auto;max-width:calc(100vw - 16px);max-height:calc(100vh - 48px)}
 [data-runtime-dock-bar] button {min-width:48px;min-height:48px;padding:0 4px;border:1px solid transparent;border-radius:8px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px}
-[data-runtime-dock-bar] button:hover {background:#dae5f4}
-[data-runtime-dock-bar] button[aria-expanded=true] {border-color:#2864bd;background:#e8effb}
+[data-runtime-dock-bar] button:hover {background:var(--rdock-hover)}
+[data-runtime-dock-bar] button[aria-expanded=true] {border-color:var(--rdock-accent);background:var(--rdock-selected)}
 [data-runtime-dock-icon] {font-size:24px;line-height:1}
-[data-runtime-dock-handle] {min-width:48px;min-height:28px;border:1px solid #9aa8b8;border-radius:8px;background:#f5f8fc;color:#25354a}
-[data-runtime-dock-settings] {position:fixed;z-index:2147483001;box-sizing:border-box;width:280px;max-width:calc(100vw - 24px);padding:16px;border:1px solid #9aa8b8;border-radius:12px;background:#fff;box-shadow:0 4px 16px #0003;display:flex;flex-direction:column;gap:12px}
-[data-runtime-dock-panel] {box-sizing:border-box;display:flex;flex-direction:column;width:min(28rem,calc(100vw - 24px));background:#fff;color:#25354a;border:1px solid #9aa8b8;border-radius:12px;box-shadow:0 4px 16px #0003;z-index:2147483001!important;font:14px/1.5 sans-serif;overflow:hidden!important}
+[data-runtime-dock-handle] {min-width:48px;min-height:28px;border:1px solid var(--rdock-border);border-radius:8px;background:var(--rdock-surface);color:var(--rdock-fg)}
+[data-runtime-dock-settings] {position:fixed;z-index:2147483001;box-sizing:border-box;width:280px;max-width:calc(100vw - 24px);padding:16px;border:1px solid var(--rdock-border);border-radius:12px;background:var(--rdock-bg);color:var(--rdock-fg);box-shadow:0 4px 16px var(--rdock-shadow);display:flex;flex-direction:column;gap:12px}
+[data-runtime-dock-settings-header] {display:flex;align-items:center;justify-content:space-between;gap:12px}
+[data-runtime-dock-panel] {box-sizing:border-box;display:flex;flex-direction:column;width:min(28rem,calc(100vw - 24px));background:var(--rdock-bg);color:var(--rdock-fg);border:1px solid var(--rdock-border);border-radius:12px;box-shadow:0 4px 16px var(--rdock-shadow);z-index:2147483001!important;font:14px/1.5 sans-serif;overflow:hidden!important}
 [data-runtime-dock-panel][hidden] {display:none!important}
-[data-runtime-dock-panel] > :first-child {display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px;border-bottom:1px solid #d8e0ea}
+[data-runtime-dock-panel] > :first-child {display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px;border-bottom:1px solid var(--rdock-divider)}
 [data-runtime-dock-panel] > :nth-child(2) {overflow:auto;min-height:0;padding:0 16px}
-[data-runtime-dock-panel] > :last-child {padding:12px 16px;border-top:1px solid #d8e0ea}
+[data-runtime-dock-panel] > :last-child {padding:12px 16px;border-top:1px solid var(--rdock-divider)}
 [data-runtime-dock-panel] h2 {font-size:18px;margin:0}
 [data-runtime-dock-panel] h3 {font-size:15px}
-[data-runtime-dock-panel] button {font:inherit;min-height:36px;padding:6px 10px;margin:3px;border:1px solid #9aa8b8;border-radius:6px;background:#f5f8fc;color:#25354a;cursor:pointer}
-[data-runtime-dock-panel] button[aria-checked=true] {border-color:#2864bd;box-shadow:inset 0 0 0 1px #2864bd;background:#e8effb}
-[data-runtime-dock-panel] button:focus-visible {outline:3px solid #2864bd;outline-offset:1px}
+[data-runtime-dock-panel] button {font:inherit;min-height:36px;padding:6px 10px;margin:3px;border:1px solid var(--rdock-border);border-radius:6px;background:var(--rdock-surface);color:var(--rdock-fg);cursor:pointer}
+[data-runtime-dock-panel] button:hover {background:var(--rdock-hover)}
+[data-runtime-dock-panel] button[aria-checked=true] {border-color:var(--rdock-accent);box-shadow:inset 0 0 0 1px var(--rdock-accent);background:var(--rdock-selected)}
+[data-runtime-dock-panel] button:focus-visible {outline:3px solid var(--rdock-accent);outline-offset:1px}
 [data-runtime-dock-settings] label {display:flex;align-items:center;justify-content:space-between;gap:12px}
-[data-runtime-dock-settings] select, [data-runtime-dock-settings] button {min-height:36px;padding:6px 10px;border:1px solid #9aa8b8;border-radius:6px;background:#f5f8fc}
+[data-runtime-dock-settings] select {min-height:36px;padding:6px 10px;border:1px solid var(--rdock-border);border-radius:6px;background:var(--rdock-input);color:var(--rdock-fg)}
+[data-runtime-dock-settings] button[data-runtime-dock-settings-close] {display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:28px;height:28px;min-height:0;padding:0;border:0;border-radius:6px;background:transparent;color:inherit}
+[data-runtime-dock-settings] button[data-runtime-dock-settings-close]:hover {background:var(--rdock-hover)}
 `;
 	const handle = document.createElement("button");
 	handle.type = "button";
@@ -121,8 +132,28 @@ function createRuntimeControlsDock(options) {
 	autoLabel.append(autoCheck);
 	const close = document.createElement("button");
 	close.type = "button";
-	close.textContent = labels.close;
-	settings.append(heading, edgeLabel, autoLabel, close);
+	close.setAttribute("data-runtime-dock-settings-close", "true");
+	close.setAttribute("aria-label", labels.close);
+	close.title = labels.close;
+	const svgNs = "http://www.w3.org/2000/svg";
+	const closeIcon = document.createElementNS(svgNs, "svg");
+	closeIcon.setAttribute("viewBox", "0 0 16 16");
+	closeIcon.setAttribute("width", "16");
+	closeIcon.setAttribute("height", "16");
+	closeIcon.setAttribute("aria-hidden", "true");
+	closeIcon.setAttribute("focusable", "false");
+	const closePath = document.createElementNS(svgNs, "path");
+	closePath.setAttribute("d", "M4 4l8 8M12 4l-8 8");
+	closePath.setAttribute("fill", "none");
+	closePath.setAttribute("stroke", "currentColor");
+	closePath.setAttribute("stroke-width", "1.6");
+	closePath.setAttribute("stroke-linecap", "round");
+	closeIcon.append(closePath);
+	close.append(closeIcon);
+	const settingsHeader = document.createElement("div");
+	settingsHeader.setAttribute("data-runtime-dock-settings-header", "true");
+	settingsHeader.append(heading, close);
+	settings.append(settingsHeader, edgeLabel, autoLabel);
 	const gear = document.createElement("button");
 	gear.type = "button";
 	const gearIcon = document.createElement("span");
@@ -396,6 +427,47 @@ function getRuntimeControlsDock(options) {
 	return dock;
 }
 /** A host adapter for packaged HTML, independent of the player's optional control bar. */
+var host = "[data-camera-source-entry-host]";
+/**
+* Panel colors follow the host theme: TurboWarp publishes its resolved light/dark/auto palette as CSS
+* custom properties on the root element; other hosts fall back to prefers-color-scheme defaults.
+*/
+var cameraPanelStyle = `${host} {
+--camera-panel-fallback-bg:#fff;--camera-panel-fallback-fg:#25354a;--camera-panel-fallback-border:#617184;
+--camera-panel-fallback-input:#fff;--camera-panel-fallback-muted:#575e75;--camera-panel-fallback-accent:#4c97ff;
+--camera-panel-fallback-shadow:#0004;--camera-panel-fallback-scheme:light;
+--camera-panel-bg:var(--ui-modal-background, var(--ui-primary, var(--camera-panel-fallback-bg)));
+--camera-panel-fg:var(--ui-modal-foreground, var(--text-primary, var(--camera-panel-fallback-fg)));
+--camera-panel-border:var(--ui-black-transparent, var(--camera-panel-fallback-border));
+--camera-panel-input:var(--input-background, var(--ui-secondary, var(--camera-panel-fallback-input)));
+--camera-panel-button:var(--ui-tertiary, var(--camera-panel-input));
+--camera-panel-muted:var(--text-primary, var(--camera-panel-fallback-muted));
+--camera-panel-accent:var(--looks-secondary, var(--link-color, var(--camera-panel-fallback-accent)));
+color-scheme:var(--color-scheme, var(--camera-panel-fallback-scheme));
+color:var(--camera-panel-fg)}
+@media (prefers-color-scheme: dark) {${host} {
+--camera-panel-fallback-bg:#1e1e1e;--camera-panel-fallback-fg:#e6e6e6;--camera-panel-fallback-border:#5a5f6b;
+--camera-panel-fallback-input:#2a2a2a;--camera-panel-fallback-muted:#b8bcc6;--camera-panel-fallback-accent:#7aa9ff;
+--camera-panel-fallback-shadow:#000a;--camera-panel-fallback-scheme:dark}}
+${host} [data-camera-source-panel] {background:var(--camera-panel-bg);color:var(--camera-panel-fg);border:1px solid var(--camera-panel-border);box-shadow:0 4px 16px var(--camera-panel-fallback-shadow);color-scheme:inherit}
+${host} [data-camera-source-panel] > div:first-child {color:var(--camera-panel-fg)}
+${host} [data-camera-source-panel] > select {border:1px solid var(--camera-panel-border);background:var(--camera-panel-input);color:var(--camera-panel-fg)}
+${host} option {background:var(--camera-panel-input);color:var(--camera-panel-fg)}
+${host} [data-camera-source-settings] {display:flex;flex-direction:column;gap:12px}
+${host} [data-camera-source-settings] p {margin:0;color:var(--camera-panel-muted)}
+${host} [data-camera-source-settings] label {display:flex;flex-direction:column;gap:4px}
+${host} [data-camera-source-settings] select,
+${host} [data-camera-source-settings] input,
+${host} [data-camera-source-settings] button {min-height:36px;padding:6px 12px;border:1px solid var(--camera-panel-border);border-radius:6px;background:var(--camera-panel-input);color:var(--camera-panel-fg);font:inherit}
+${host} [data-camera-source-settings] button {background:var(--camera-panel-button);cursor:pointer}
+${host} [data-camera-source-settings] button[aria-pressed="true"] {border-color:var(--camera-panel-accent);box-shadow:inset 0 0 0 1px var(--camera-panel-accent)}
+${host} [data-camera-source-settings] button:hover:not(:disabled) {border-color:var(--camera-panel-accent)}
+${host} [data-camera-source-settings] [hidden] {display:none}
+${host} [data-camera-source-panel-close] {background:transparent;color:inherit}
+${host} [data-camera-source-panel-close]:hover {background:color-mix(in srgb, currentColor 12%, transparent)}
+${host} button:focus-visible,
+${host} select:focus-visible,
+${host} input:focus-visible {outline:2px solid var(--camera-panel-accent);outline-offset:1px}`;
 function createStandaloneCameraControlsHost(document, locale) {
 	const ja = /^ja(?:-|$)/iu.test(locale);
 	const label = ja ? "カメラ" : "Camera";
@@ -461,10 +533,7 @@ function createStandaloneCameraControlsHost(document, locale) {
 	const buttonStyle = {
 		minHeight: "36px",
 		padding: "6px 12px",
-		border: "1px solid #617184",
 		borderRadius: "6px",
-		background: "#fff",
-		color: "#25354a",
 		font: "inherit",
 		cursor: "pointer"
 	};
@@ -481,7 +550,6 @@ function createStandaloneCameraControlsHost(document, locale) {
 			flexDirection: "column",
 			alignItems: "flex-end",
 			gap: "8px",
-			color: "#25354a",
 			font: "14px/1.5 sans-serif",
 			maxWidth: "calc(100vw - 32px)"
 		});
@@ -496,10 +564,7 @@ function createStandaloneCameraControlsHost(document, locale) {
 			maxHeight: "calc(100vh - 96px)",
 			overflowY: "auto",
 			padding: "16px",
-			border: "1px solid #617184",
-			borderRadius: "8px",
-			background: "#fff",
-			boxShadow: "0 4px 16px #0004"
+			borderRadius: "8px"
 		});
 		const header = document.createElement("div");
 		Object.assign(header.style, {
@@ -510,11 +575,39 @@ function createStandaloneCameraControlsHost(document, locale) {
 		});
 		const title = document.createElement("strong");
 		title.textContent = label;
+		const dismissLabel = ja ? "閉じる" : "Close";
 		const dismiss = document.createElement("button");
 		dismiss.type = "button";
-		dismiss.textContent = "×";
-		dismiss.setAttribute("aria-label", ja ? "閉じる" : "Close");
-		Object.assign(dismiss.style, buttonStyle);
+		dismiss.setAttribute("data-camera-source-panel-close", "");
+		dismiss.setAttribute("aria-label", dismissLabel);
+		dismiss.setAttribute("title", dismissLabel);
+		Object.assign(dismiss.style, {
+			display: "inline-flex",
+			alignItems: "center",
+			justifyContent: "center",
+			flex: "none",
+			width: "28px",
+			height: "28px",
+			padding: "0",
+			border: "none",
+			borderRadius: "4px",
+			cursor: "pointer"
+		});
+		const svgNs = "http://www.w3.org/2000/svg";
+		const icon = document.createElementNS(svgNs, "svg");
+		icon.setAttribute("viewBox", "0 0 16 16");
+		icon.setAttribute("width", "18");
+		icon.setAttribute("height", "18");
+		icon.setAttribute("aria-hidden", "true");
+		icon.setAttribute("focusable", "false");
+		const cross = document.createElementNS(svgNs, "path");
+		cross.setAttribute("d", "M4 4l8 8M12 4l-8 8");
+		cross.setAttribute("stroke", "currentColor");
+		cross.setAttribute("stroke-width", "1.6");
+		cross.setAttribute("stroke-linecap", "round");
+		cross.setAttribute("fill", "none");
+		icon.appendChild(cross);
+		dismiss.appendChild(icon);
 		dismiss.addEventListener("click", () => close(true));
 		header.append(title, dismiss);
 		chooser = document.createElement("select");
@@ -547,12 +640,7 @@ function createStandaloneCameraControlsHost(document, locale) {
 			if (open && root) dock.placePanel(root);
 		});
 		const style = document.createElement("style");
-		style.textContent = `[data-camera-source-entry-host] [data-camera-source-settings] {display:flex;flex-direction:column;gap:12px}
-[data-camera-source-entry-host] [data-camera-source-settings] p {margin:0}
-[data-camera-source-entry-host] [data-camera-source-settings] label {display:flex;flex-direction:column;gap:4px}
-[data-camera-source-entry-host] [data-camera-source-settings] select,
-[data-camera-source-entry-host] [data-camera-source-settings] button {min-height:36px;padding:6px 12px;border:1px solid #617184;border-radius:6px;background:#fff;color:#25354a;font:inherit}
-[data-camera-source-entry-host] [data-camera-source-settings] [hidden] {display:none}`;
+		style.textContent = cameraPanelStyle;
 		root.append(style, panel);
 		(document.fullscreenElement || document.body).appendChild(root);
 		document.addEventListener("keydown", onKey, true);
@@ -2891,6 +2979,12 @@ var block_definitions_default = {
 			} }
 		},
 		{
+			"opcode": "followSilentSwitch",
+			"blockType": "COMMAND",
+			"text": "keep sounds silent while this device is set to silent",
+			"arguments": {}
+		},
+		{
 			"opcode": "isCameraRunning",
 			"blockType": "BOOLEAN",
 			"text": "shared camera [CAMERA_ID] is running?",
@@ -3878,6 +3972,22 @@ function requestUserMedia(options) {
 		settled
 	});
 }
+function createSilentSwitch(session = () => globalThis.navigator?.audioSession) {
+	let before;
+	return {
+		follow() {
+			const current = session();
+			if (!current || current.type === "ambient") return;
+			before = current.type;
+			current.type = "ambient";
+		},
+		release() {
+			const current = session();
+			if (current && before !== void 0 && current.type === "ambient") current.type = before;
+			before = void 0;
+		}
+	};
+}
 var videoLayer = "video";
 var haveCurrentData = 2;
 function videoSkinClass(renderer) {
@@ -4082,10 +4192,11 @@ function frameTimeFrom(metadata, timeOriginMs, previous) {
 * no time, which a consumer has to treat as unknown rather than as now.
 */
 var FrameTimeWatcher = class {
-	constructor(element, timeOriginMs) {
+	constructor(element, timeOriginMs, useCaptureTime = true) {
 		this.disposed = false;
 		this.element = element;
 		this.timeOriginMs = timeOriginMs;
+		this.useCaptureTime = useCaptureTime;
 		this.schedule();
 	}
 	latest() {
@@ -4102,11 +4213,89 @@ var FrameTimeWatcher = class {
 		if (this.disposed || typeof this.element.requestVideoFrameCallback !== "function") return;
 		this.handle = this.element.requestVideoFrameCallback((_now, metadata) => {
 			this.handle = void 0;
-			this.frame = frameTimeFrom(metadata, this.timeOriginMs, this.frame);
+			const { presentedFrames, presentationTime } = metadata;
+			const timing = this.useCaptureTime ? metadata : {
+				presentedFrames,
+				presentationTime
+			};
+			this.frame = frameTimeFrom(timing, this.timeOriginMs, this.frame);
 			this.schedule();
 		});
 	}
 };
+function createRotatedCameraVideo(source, initialRotation) {
+	const canvas = document.createElement("canvas");
+	const drawing = canvas.getContext("2d", { alpha: false });
+	if (!drawing || typeof canvas.captureStream !== "function") throw new Error("Camera frame rotation requires canvas video capture.");
+	const context = drawing;
+	let rotation = initialRotation;
+	function drawFrame() {
+		const { videoWidth: width, videoHeight: height } = source;
+		if (!width || !height || source.readyState < 2) return;
+		const quarterTurn = Math.abs(rotation) % 180 === 90;
+		const outputWidth = quarterTurn ? height : width;
+		const outputHeight = quarterTurn ? width : height;
+		if (canvas.width !== outputWidth) canvas.width = outputWidth;
+		if (canvas.height !== outputHeight) canvas.height = outputHeight;
+		context.save();
+		try {
+			context.translate(outputWidth / 2, outputHeight / 2);
+			context.rotate(rotation * Math.PI / 180);
+			context.drawImage(source, -width / 2, -height / 2);
+		} finally {
+			context.restore();
+		}
+	}
+	drawFrame();
+	const element = document.createElement("video");
+	element.muted = true;
+	element.playsInline = true;
+	const stream = canvas.captureStream();
+	let cancelFrame;
+	let lastTime = source.currentTime;
+	let disposed = false;
+	function update() {
+		if (disposed) return;
+		if (typeof source.requestVideoFrameCallback === "function" || source.currentTime !== lastTime) {
+			drawFrame();
+			lastTime = source.currentTime;
+		}
+		schedule();
+	}
+	function schedule() {
+		if (typeof source.requestVideoFrameCallback === "function") {
+			const id = source.requestVideoFrameCallback(update);
+			cancelFrame = () => source.cancelVideoFrameCallback(id);
+		} else {
+			const id = requestAnimationFrame(update);
+			cancelFrame = () => cancelAnimationFrame(id);
+		}
+	}
+	function dispose() {
+		if (disposed) return;
+		disposed = true;
+		cancelFrame?.();
+		element.srcObject = null;
+		for (const track of stream.getTracks()) track.stop();
+	}
+	try {
+		element.srcObject = stream;
+		drawFrame();
+		schedule();
+	} catch (error) {
+		dispose();
+		throw error;
+	}
+	return {
+		element,
+		setRotation(nextRotation) {
+			if (disposed || nextRotation === rotation) return;
+			rotation = nextRotation;
+			drawFrame();
+		},
+		dispose
+	};
+}
 var blockDefinitions = block_definitions_default.blocks;
 var menuDefinitions = block_definitions_default.menus;
 /**
@@ -4248,6 +4437,7 @@ function cameraFailure(error) {
 var CameraSourceExtension = class {
 	constructor(options = {}) {
 		this.sessions = /* @__PURE__ */ new Map();
+		this.frameRotations = /* @__PURE__ */ new Map();
 		this.blockLeases = /* @__PURE__ */ new Map();
 		this.blockPreviewLeases = /* @__PURE__ */ new Map();
 		this.blockPreviewRevisions = /* @__PURE__ */ new Map();
@@ -4264,21 +4454,37 @@ var CameraSourceExtension = class {
 		this.storedProfileOutcomes = /* @__PURE__ */ new Map();
 		this.storedProfilesGeneration = 0;
 		this.removeFixedEditors = () => {};
+		this.editorsReleased = false;
+		this.silentSwitch = createSilentSwitch();
 		this.dispose = () => {
-			this.removeFixedEditors();
-			this.removeSourceEditors();
-			this.stopAllCameras();
+			Scratch.vm.runtime.off?.("RUNTIME_DISPOSED", this.handleRuntimeDisposed);
+			Scratch.vm.runtime.off?.("PROJECT_LOADED", this.restoreEditors);
+			this.editorsReleased = false;
+			this.removeEditors();
+			this.tearDown();
+		};
+		this.handleRuntimeDisposed = () => {
+			this.removeEditors();
+			this.editorsReleased = true;
+			this.handleProjectBoundary();
 			this.standaloneControls?.dispose();
 			this.standaloneControls = null;
-			const runtime = Scratch.vm.runtime;
-			if (runtime["kubohiroyaCameraSourceCapability"] === this.capability) delete runtime[cameraSourceCapabilityKey];
-			this.profileChannel?.close();
-			Scratch.vm.runtime.off?.("PROJECT_STOP_ALL", this.handleProjectBoundary);
-			Scratch.vm.runtime.off?.("PROJECT_LOADED", this.handleProjectBoundary);
-			Scratch.vm.runtime.off?.("RUNTIME_DISPOSED", this.dispose);
+		};
+		this.restoreEditors = () => {
+			if (!this.editorsReleased) return;
+			this.editorsReleased = false;
+			try {
+				this.removeSourceEditors = registerSourceEditors(Scratch);
+				this.removeFixedEditors = registerFixedInputEditors(Scratch, fixedInputEditors);
+			} catch (error) {
+				this.removeEditors();
+				this.editorsReleased = true;
+				console.error("The editors were not registered again:", error);
+			}
 		};
 		this.handleProjectBoundary = () => {
 			this.stopAllCameras();
+			this.silentSwitch.release();
 			this.profileError = void 0;
 			this.storedProfileOutcomes.clear();
 		};
@@ -4303,7 +4509,8 @@ var CameraSourceExtension = class {
 			Scratch.vm.runtime[cameraSourceCapabilityKey] = this.capability;
 			Scratch.vm.runtime.on?.("PROJECT_STOP_ALL", this.handleProjectBoundary);
 			Scratch.vm.runtime.on?.("PROJECT_LOADED", this.handleProjectBoundary);
-			Scratch.vm.runtime.on?.("RUNTIME_DISPOSED", this.dispose);
+			Scratch.vm.runtime.on?.("RUNTIME_DISPOSED", this.handleRuntimeDisposed);
+			Scratch.vm.runtime.on?.("PROJECT_LOADED", this.restoreEditors);
 		} catch (error) {
 			this.dispose();
 			throw error;
@@ -4338,11 +4545,13 @@ var CameraSourceExtension = class {
 	cameraFrameWidth(args = {}) {
 		const session = this.sessions.get(normalizeId(args.CAMERA_ID));
 		if (!session?.stream) return 0;
+		if (session.rotatedVideo) return session.rotatedVideo.element.videoWidth;
 		return session.video?.videoWidth || this.trackSetting(session, "width");
 	}
 	cameraFrameHeight(args = {}) {
 		const session = this.sessions.get(normalizeId(args.CAMERA_ID));
 		if (!session?.stream) return 0;
+		if (session.rotatedVideo) return session.rotatedVideo.element.videoHeight;
 		return session.video?.videoHeight || this.trackSetting(session, "height");
 	}
 	cameraFrameRate(args = {}) {
@@ -4360,6 +4569,27 @@ var CameraSourceExtension = class {
 		if (deviceId) options.deviceId = deviceId;
 		const lease = await this.acquireCamera(options);
 		this.blockLeases.set(cameraId, lease);
+	}
+	setCameraFrameRotation(cameraId, rotation) {
+		if (rotation !== null && ![
+			0,
+			90,
+			180,
+			270,
+			-90,
+			-180,
+			-270
+		].includes(rotation)) throw new TypeError("Camera frame rotation must be a quarter turn in degrees, or null.");
+		const id = normalizeId(cameraId);
+		const session = this.sessions.get(id);
+		if (session?.frameRotation === null && rotation !== null) throw new Error("Enable camera frame rotation before opening the camera.");
+		if (session && session.frameRotation !== null) {
+			const outputRotation = rotation ?? 0;
+			session.rotatedVideo?.setRotation(outputRotation);
+			session.frameRotation = outputRotation;
+		}
+		if (rotation === null) this.frameRotations.delete(id);
+		else this.frameRotations.set(id, rotation);
 	}
 	async acquireCamera(options = {}) {
 		const cameraId = normalizeId(options.cameraId);
@@ -4408,7 +4638,7 @@ var CameraSourceExtension = class {
 			getFrameSource: () => this.getFrameSource(session),
 			captureFrame: async (captureOptions) => {
 				if (released) throw new Error("This camera lease has been released.");
-				const video = this.sessions.get(session.cameraId) === session ? session.video : null;
+				const video = this.sessions.get(session.cameraId) === session ? session.rotatedVideo?.element ?? session.video : null;
 				if (!video) throw new Error("Shared camera is not running.");
 				return captureSnapshot(video, captureOptions);
 			},
@@ -4458,6 +4688,9 @@ var CameraSourceExtension = class {
 	stopSharedCamera(args = {}) {
 		this.stopCameraSession(normalizeId(args.CAMERA_ID));
 	}
+	followSilentSwitch() {
+		this.silentSwitch.follow();
+	}
 	async refreshCameraDevices() {
 		this.devices = (await mediaDevices().enumerateDevices()).filter((device) => device.kind === "videoinput");
 	}
@@ -4478,6 +4711,22 @@ var CameraSourceExtension = class {
 		for (const cameraId of [...this.sessions.keys()]) this.stopCameraSession(cameraId);
 		this.blockLeases.clear();
 		this.blockPreviewLeases.clear();
+	}
+	removeEditors() {
+		this.removeFixedEditors();
+		this.removeSourceEditors();
+	}
+	tearDown() {
+		this.stopAllCameras();
+		this.frameRotations.clear();
+		this.standaloneControls?.dispose();
+		this.standaloneControls = null;
+		const runtime = Scratch.vm.runtime;
+		if (runtime["kubohiroyaCameraSourceCapability"] === this.capability) delete runtime[cameraSourceCapabilityKey];
+		this.profileChannel?.close();
+		this.silentSwitch.release();
+		Scratch.vm.runtime.off?.("PROJECT_STOP_ALL", this.handleProjectBoundary);
+		Scratch.vm.runtime.off?.("PROJECT_LOADED", this.handleProjectBoundary);
 	}
 	registerCameraProfile(args = {}) {
 		this.registerProfileText(args.PROFILE_JSON, (document) => document);
@@ -5066,6 +5315,8 @@ var CameraSourceExtension = class {
 			active: true,
 			stream: null,
 			video: null,
+			frameRotation: this.frameRotations.get(cameraId) ?? null,
+			rotatedVideo: null,
 			preview: null,
 			startPromise: null,
 			activeDeviceId: "",
@@ -5082,27 +5333,7 @@ var CameraSourceExtension = class {
 	*/
 	async adopt(session, stream) {
 		session.adopted = true;
-		session.startPromise = (async () => {
-			let video = null;
-			try {
-				if (!session.active) throw new Error("Camera adoption was cancelled.");
-				video = document.createElement("video");
-				video.muted = true;
-				video.playsInline = true;
-				video.srcObject = stream;
-				await video.play();
-				if (!session.active) throw new Error("Camera adoption was cancelled.");
-				session.stream = stream;
-				session.video = video;
-				session.frameTimes = new FrameTimeWatcher(video, globalThis.performance?.timeOrigin ?? 0);
-				this.watchStreamEnd(session, stream);
-				this.updateActiveDevice(session);
-				this.cameraFailures.delete(session.cameraId);
-			} catch (error) {
-				if (video) video.srcObject = null;
-				throw error;
-			}
-		})();
+		session.startPromise = this.attachStream(session, stream, "Camera adoption was cancelled.");
 		try {
 			await session.startPromise;
 		} catch (error) {
@@ -5114,24 +5345,10 @@ var CameraSourceExtension = class {
 	async start(session, options) {
 		session.startPromise = (async () => {
 			const stream = await mediaDevices().getUserMedia(videoConstraints(options));
-			let video = null;
 			try {
-				if (!session.active) throw new Error("Camera acquisition was cancelled.");
-				video = document.createElement("video");
-				video.muted = true;
-				video.playsInline = true;
-				video.srcObject = stream;
-				await video.play();
-				if (!session.active) throw new Error("Camera acquisition was cancelled.");
-				session.stream = stream;
-				session.video = video;
-				session.frameTimes = new FrameTimeWatcher(video, globalThis.performance?.timeOrigin ?? 0);
-				this.watchStreamEnd(session, stream);
-				this.updateActiveDevice(session);
-				this.cameraFailures.delete(session.cameraId);
+				await this.attachStream(session, stream, "Camera acquisition was cancelled.");
 			} catch (error) {
 				stream.getTracks().forEach((track) => track.stop());
-				if (video) video.srcObject = null;
 				throw error;
 			}
 		})();
@@ -5140,6 +5357,35 @@ var CameraSourceExtension = class {
 		} catch (error) {
 			if (this.sessions.get(session.cameraId) === session) this.stopCameraSession(session.cameraId);
 			this.cameraFailures.set(session.cameraId, cameraFailure(error));
+			throw error;
+		}
+	}
+	async attachStream(session, stream, cancelled) {
+		if (!session.active) throw new Error(cancelled);
+		const video = document.createElement("video");
+		video.muted = true;
+		video.playsInline = true;
+		let rotatedVideo = null;
+		try {
+			video.srcObject = stream;
+			await video.play();
+			if (!session.active) throw new Error(cancelled);
+			const rotation = session.frameRotation;
+			if (rotation !== null) {
+				rotatedVideo = createRotatedCameraVideo(video, rotation);
+				session.rotatedVideo = rotatedVideo;
+				await rotatedVideo.element.play();
+				if (!session.active) throw new Error(cancelled);
+			}
+			session.stream = stream;
+			session.video = video;
+			session.frameTimes = new FrameTimeWatcher(rotatedVideo?.element ?? video, globalThis.performance?.timeOrigin ?? 0, rotatedVideo === null);
+			this.watchStreamEnd(session, stream);
+			this.updateActiveDevice(session);
+			this.cameraFailures.delete(session.cameraId);
+		} catch (error) {
+			rotatedVideo?.dispose();
+			video.srcObject = null;
 			throw error;
 		}
 	}
@@ -5167,9 +5413,10 @@ var CameraSourceExtension = class {
 		return typeof value === "number" && Number.isFinite(value) ? value : 0;
 	}
 	ensurePreview(session) {
-		if (session.preview || !session.video) return;
+		const video = session.rotatedVideo?.element ?? session.video;
+		if (session.preview || !video) return;
 		const runtime = Scratch.vm.runtime;
-		session.preview = createVideoPreview(runtime.renderer, session.video, this.previewFlip(session), () => runtime.requestRedraw?.());
+		session.preview = createVideoPreview(runtime.renderer, video, this.previewFlip(session), () => runtime.requestRedraw?.());
 	}
 	/**
 	* How the preview is shown for a camera several consumers may be watching.
@@ -5182,13 +5429,14 @@ var CameraSourceExtension = class {
 		return "none";
 	}
 	getFrameSource(session) {
-		if (!session.video || !session.stream) throw new Error("Shared camera is not running.");
+		const video = session.rotatedVideo?.element ?? session.video;
+		if (!video || !session.stream) throw new Error("Shared camera is not running.");
 		const frameTime = session.frameTimes?.latest();
 		return Object.freeze({
 			kind: "video",
-			element: session.video,
-			width: session.video.videoWidth,
-			height: session.video.videoHeight,
+			element: video,
+			width: video.videoWidth,
+			height: video.videoHeight,
 			previewFlip: this.previewFlip(session),
 			deviceId: session.activeDeviceId,
 			...frameTime === void 0 ? {} : { frameTime }
@@ -5206,6 +5454,8 @@ var CameraSourceExtension = class {
 		session.preview?.dispose();
 		session.frameTimes?.dispose();
 		session.frameTimes = null;
+		session.rotatedVideo?.dispose();
+		session.rotatedVideo = null;
 		const stream = session.stream;
 		if (stream && (!session.adopted || this.cameraButtonStreams.has(stream))) {
 			this.cameraButtonStreams.delete(stream);
