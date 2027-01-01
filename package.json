@@ -71,7 +71,7 @@
     "build": "vite build && tsc -p tsconfig.lib.json && npm run build:editor",
     "lint": "eslint src tests scripts vite.config.ts",
     "test": "vitest run",
-    "docs": "node scripts/generate-readme.ts && node scripts/generate-fixed-input-docs.mjs",
+    "docs": "turbowarp-extension-tools readme build && node scripts/generate-fixed-input-docs.mjs",
     "docs:check": "pnpm run docs && git diff --exit-code -- README.md",
     "template:readme": "node scripts/apply-readme-template.ts",
     "repo:check": "node scripts/check-repo.ts",
@@ -84,13 +84,14 @@
     "board:check": "node scripts/check-board.ts",
     "build:editor": "tsc -p tsconfig.editor.json",
     "prepare": "npm run build",
-    "samples:build": "node scripts/build-samples.mjs",
-    "samples:check": "node scripts/build-samples.mjs --check && node --test scripts/verify-samples.mjs",
-    "pages:build": "node scripts/prepare-pages.mjs"
+    "samples:build": "turbowarp-extension-tools samples build",
+    "samples:check": "turbowarp-extension-tools samples check && node --test scripts/verify-samples.mjs",
+    "pages:build": "turbowarp-extension-tools pages"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
     "@kubohiroya/turbowarp-extension-manifest": "^0.11.0",
+    "@kubohiroya/turbowarp-extension-tools": "^0.1.2",
     "@kubohiroya/vite-plugin-turbowarp-extension": "^1.1.0",
     "@types/node": "^24.13.3",
     "ajv": "^8.20.0",
