@@ -3,7 +3,7 @@
 // Description: Calibrate a shared Camera Source camera and publish its intrinsic calibration profile.
 // By: Hiroya Kubo
 // License: MPL-2.0
-// Version: 0.21.10
+// Version: 0.21.11
 // Package: @kubohiroya/turbowarp-camera-calibration
 // Repository: https://github.com/kubohiroya/turbowarp-camera-calibration
 
