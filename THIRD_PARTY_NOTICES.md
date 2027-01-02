@@ -63,7 +63,7 @@ under the Mozilla Public License 2.0.
 ## Runtime Adapter
 
 The check for unsandboxed loading, the runtime event subscription and the Scratch host types come
-from `@kubohiroya/turbowarp-runtime-adapter`, at exact npm version `0.7.2`. Runtime Adapter is
+from `@kubohiroya/turbowarp-runtime-adapter`, at exact npm version `0.8.1`. Runtime Adapter is
 distributed under the Mozilla Public License 2.0.
 
 ## This extension
