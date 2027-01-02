@@ -5,10 +5,11 @@ import {createFixedInputEditor, registerBlockEditors} from '@kubohiroya/turbowar
 import type {FixedBlockSnapshot, FixedInputEditorOptions, FixedInputDraft, JsonValue, LiteralValue, ArgumentSlot} from '@kubohiroya/turbowarp-extension-data-editor';
 import {compileSchemaBundle} from '@kubohiroya/turbowarp-extension-data-editor/schema';
 import {createBlockEditorService} from '@kubohiroya/turbowarp-extension-data-editor/rjsf';
-import {fixedInputEditors} from '../src/fixed-input-editors.js';
+import {createFixedInputEditors} from '../src/fixed-input-editors.js';
 import document from '../schemas/block-editor-fixed-inputs.schema.json' with {type:'json'};
 import definitions from '../src/block-definitions.json' with {type:'json'};
 const targets = {"editable": ["startCameraCalibration.COLUMNS", "startCameraCalibration.ROWS", "startCameraCalibration.SQUARE_METERS", "startCameraCalibration.MARKER_METERS", "startCameraCalibration.MAX_ERROR_PX", "measureCameraBoardPose.COLUMNS", "measureCameraBoardPose.ROWS", "measureCameraBoardPose.SQUARE_METERS", "measureCameraBoardPose.MARKER_METERS", "measureCameraBoardPose.SCALE_SOURCE"], "readonly": []};
+const fixedInputEditors = createFixedInputEditors(false);
 const numeric = fixedInputEditors.flatMap(option=>option.bindings.filter(b=>b.control?.kind==='number').map(b=>({option,binding:b})));
 const definitionsByOpcode = definitions.blocks as readonly {opcode:string; arguments?:Readonly<Record<string,{defaultValue?:LiteralValue}>>}[];
 // createFixedInputEditor compiles every binding's Schema, and its result is frozen and stateless,
@@ -131,4 +132,11 @@ it('does not fail the project load when the editors cannot be registered again',
     refuse = false;emit('RUNTIME_DISPOSED');emit('PROJECT_LOADED');
     expect(live.size).toBe(count);
   } finally {error.mockRestore();vi.unstubAllGlobals();}
+});
+
+it('names every input in the editor language without changing what is saved',()=>{
+ const controls=(japanese:boolean)=>createFixedInputEditors(japanese).flatMap(o=>o.bindings.map(b=>({key:o.opcodes[0]!.slice(o.extensionId.length+1)+'.'+b.argument,argument:b.argument,...b.control!})));
+ const ja=controls(true);const en=controls(false);
+ for(const [index,item] of ja.entries()){const other=en[index]!;expect(item.label,item.key).toMatch(/[ぁ-んァ-ヶ一-龠]/);expect(other.label,item.key).toMatch(/^[ -~µ×]+$/);expect(other.label).not.toBe(item.argument);expect(item.help===undefined).toBe(other.help===undefined);expect(item.choices).toEqual(other.choices);expect(item.kind).toBe(other.kind);}
+ expect(ja.find(x=>x.key==='startCameraCalibration.MARKER_METERS')).toMatchObject({label:'マーカーの一辺（m）',help:'マスの一辺より小さくします。'});
 });

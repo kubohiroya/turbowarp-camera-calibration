@@ -3,7 +3,7 @@
 // Description: Calibrate a shared Camera Source camera and publish its intrinsic calibration profile.
 // By: Hiroya Kubo
 // License: MPL-2.0
-// Version: 0.21.9
+// Version: 0.21.10
 // Package: @kubohiroya/turbowarp-camera-calibration
 // Repository: https://github.com/kubohiroya/turbowarp-camera-calibration
 
@@ -53,6 +53,7 @@ var __toCommonJS = (mod) => __hasOwnProp.call(mod, "module.exports") ? mod["modu
 function requireUnsandboxed({ extensions }, { name, unsandboxed }) {
 	if (unsandboxed && !extensions.unsandboxed) throw new Error(`${name} must run unsandboxed. When TurboWarp asks to load it, choose to run it without the sandbox.`);
 }
+var isJapanese = ({ translate }) => /^ja(?:-|$)/i.test(translate?.language ?? "");
 /** Listens until the returned function is called. Does nothing without a runtime. */
 function listen(runtime, listeners) {
 	for (const [event, listener] of Object.entries(listeners)) runtime?.on?.(event, listener);
@@ -7845,7 +7846,10 @@ var validateCandidate = ({ argument, validate }, accepts) => (candidate, _contex
 		message: "Check this value before saving."
 	}];
 };
-var labelled = ({ label }) => label === void 0 ? {} : { label };
+var labelled = ({ label, help }) => ({
+	...label === void 0 ? {} : { label },
+	...help === void 0 ? {} : { help }
+});
 /** A number input: old spellings are shown, and only a strict new number is written. */
 function fixedNumberBinding(options) {
 	return {
@@ -8036,11 +8040,15 @@ function schemaBundle(owner, opcode, argument, schema) {
 	};
 }
 function binding(owner, opcode, argument, schema) {
+	var _a, _b;
 	const { projectChoice = (_opcode, _argument, value) => value, validate = () => true } = owner;
+	const { label, help } = (_b = (_a = owner.describe) === null || _a === void 0 ? void 0 : _a.call(owner, opcode, argument)) !== null && _b !== void 0 ? _b : {};
 	const numeric = isNumeric(schema);
 	const options = {
 		argument,
 		schemaBundle: schemaBundle(owner, opcode, argument, schema),
+		...label === void 0 ? {} : { label },
+		...help === void 0 ? {} : { help },
 		validate: (candidate, snapshot) => (!numeric || inBounds(schema, candidate)) && validate(opcode, argument, candidate, snapshot)
 	};
 	return numeric ? fixedNumberBinding(options) : fixedChoiceBinding({
@@ -8232,12 +8240,70 @@ function validate(_opcode, argument, _candidate, snapshot) {
 	}
 	return true;
 }
-var fixedInputEditors = createFixedInputOwnerEditors({
+/** What the editing form calls each input, and the rules its schema cannot state. */
+var inputTexts = {
+	COLUMNS: {
+		ja: {
+			label: "列の内部コーナー数",
+			help: "マス目の数ではなく、内側の角の数です。(列+1)×(行+1)を101以下にします。"
+		},
+		en: {
+			label: "Inner corners per row",
+			help: "Count the inner corners, not the squares. (columns + 1) × (rows + 1) must be at most 101."
+		}
+	},
+	ROWS: {
+		ja: {
+			label: "行の内部コーナー数",
+			help: "マス目の数ではなく、内側の角の数です。(列+1)×(行+1)を101以下にします。"
+		},
+		en: {
+			label: "Inner corners per column",
+			help: "Count the inner corners, not the squares. (columns + 1) × (rows + 1) must be at most 101."
+		}
+	},
+	SQUARE_METERS: {
+		ja: {
+			label: "マスの一辺（m）",
+			help: "マーカーの一辺より大きくします。"
+		},
+		en: {
+			label: "Square side (m)",
+			help: "Must be larger than the marker side."
+		}
+	},
+	MARKER_METERS: {
+		ja: {
+			label: "マーカーの一辺（m）",
+			help: "マスの一辺より小さくします。"
+		},
+		en: {
+			label: "Marker side (m)",
+			help: "Must be smaller than the square side."
+		}
+	},
+	MAX_ERROR_PX: {
+		ja: { label: "再投影誤差の上限（px）" },
+		en: { label: "Largest reprojection error (px)" }
+	},
+	SCALE_SOURCE: {
+		ja: {
+			label: "マスの寸法の決め方",
+			help: "nominal は公称値、measured は定規で測った値です。"
+		},
+		en: {
+			label: "Source of the square size",
+			help: "nominal is the stated size; measured is one you measured."
+		}
+	}
+};
+var createFixedInputEditors = (japanese) => createFixedInputOwnerEditors({
 	extensionId: extensionConfig.id,
 	repository: "turbowarp-camera-calibration",
 	schemas: block_editor_fixed_inputs_schema_default,
 	projectChoice: (_opcode, _argument, value) => value.trim(),
-	validate
+	validate,
+	describe: (_opcode, argument) => inputTexts[argument]?.[japanese ? "ja" : "en"]
 }).options();
 function deepFreeze(value) {
 	if (value !== null && typeof value === "object") {
@@ -14097,7 +14163,7 @@ var CameraCalibrationExtension = class {
 			...nowMilliseconds ? { nowMilliseconds } : {}
 		});
 		registerBlockEditors(Scratch, this.runtime, {
-			fixedInputs: () => fixedInputEditors,
+			fixedInputs: () => createFixedInputEditors(isJapanese(Scratch)),
 			sourceEditors: () => createSourceEditorOptions(nowMilliseconds)
 		});
 		this.runtime[runtimeCapabilityKey] = this.createCapability();

@@ -21,7 +21,36 @@ function validate(_opcode: string, argument: string, _candidate: unknown, snapsh
   return true;
 }
 
-export const fixedInputEditors = createFixedInputOwnerEditors({
+/** What the editing form calls each input, and the rules its schema cannot state. */
+const inputTexts: Readonly<Record<string, Record<'ja' | 'en', {readonly label: string; readonly help?: string}>>> = {
+  COLUMNS: {
+    ja: {label: '列の内部コーナー数', help: 'マス目の数ではなく、内側の角の数です。(列+1)×(行+1)を101以下にします。'},
+    en: {label: 'Inner corners per row', help: 'Count the inner corners, not the squares. (columns + 1) × (rows + 1) must be at most 101.'}
+  },
+  ROWS: {
+    ja: {label: '行の内部コーナー数', help: 'マス目の数ではなく、内側の角の数です。(列+1)×(行+1)を101以下にします。'},
+    en: {label: 'Inner corners per column', help: 'Count the inner corners, not the squares. (columns + 1) × (rows + 1) must be at most 101.'}
+  },
+  SQUARE_METERS: {
+    ja: {label: 'マスの一辺（m）', help: 'マーカーの一辺より大きくします。'},
+    en: {label: 'Square side (m)', help: 'Must be larger than the marker side.'}
+  },
+  MARKER_METERS: {
+    ja: {label: 'マーカーの一辺（m）', help: 'マスの一辺より小さくします。'},
+    en: {label: 'Marker side (m)', help: 'Must be smaller than the square side.'}
+  },
+  MAX_ERROR_PX: {
+    ja: {label: '再投影誤差の上限（px）'},
+    en: {label: 'Largest reprojection error (px)'}
+  },
+  SCALE_SOURCE: {
+    ja: {label: 'マスの寸法の決め方', help: 'nominal は公称値、measured は定規で測った値です。'},
+    en: {label: 'Source of the square size', help: 'nominal is the stated size; measured is one you measured.'}
+  }
+};
+
+export const createFixedInputEditors = (japanese: boolean) => createFixedInputOwnerEditors({
   extensionId: extensionConfig.id, repository: 'turbowarp-camera-calibration', schemas,
-  projectChoice: (_opcode, _argument, value) => value.trim(), validate
+  projectChoice: (_opcode, _argument, value) => value.trim(), validate,
+  describe: (_opcode, argument) => inputTexts[argument]?.[japanese ? 'ja' : 'en']
 }).options();

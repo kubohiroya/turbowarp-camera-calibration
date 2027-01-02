@@ -192,8 +192,8 @@ importers:
         specifier: ^0.28.0
         version: 0.28.0
       '@kubohiroya/turbowarp-extension-data-editor':
-        specifier: ^0.13.10
-        version: 0.13.10(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: ^0.13.11
+        version: 0.13.11(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@kubohiroya/turbowarp-runtime-adapter':
         specifier: 0.7.2
         version: 0.7.2
@@ -315,8 +315,8 @@ packages:
     resolution: {integrity: sha512-LogvoIJ6mPIifiYjhJcDINSp2sVICZVZstsLUAxTqQvXmqJAkgwHwjIVH97yboDWewHyc4JlsAoi3GfvviZYgQ==}
     engines: {node: ^22.18.0 || >=24}
 
-  '@kubohiroya/turbowarp-extension-data-editor@0.13.10':
-    resolution: {integrity: sha512-y9ayfZu161o0+/vilfSM2RmSq305lNd7ILZ+3ST+ssoVuW+/1EKz96vkRxfEKDfRkoN9Rih6AQCTEL+hUBVpyQ==}
+  '@kubohiroya/turbowarp-extension-data-editor@0.13.11':
+    resolution: {integrity: sha512-Fhjl4rWzXUIZATxV7Ps4ZuYPn7ulP9Cvpd0lL+qrn+W8M9KecxOoUhR2pc8A2+7SmJt4QgGHP1ZptpOI4qtSGw==}
     engines: {node: '>=24'}
     peerDependencies:
       react: ^16.14.0 || ^17 || ^18
@@ -1331,7 +1331,7 @@ snapshots:
 
   '@kubohiroya/turbowarp-camera-source@0.28.0': {}
 
-  '@kubohiroya/turbowarp-extension-data-editor@0.13.10(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@kubohiroya/turbowarp-extension-data-editor@0.13.11(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
       '@rjsf/core': 5.24.13(@rjsf/utils@5.24.13(react@18.3.1))(react@18.3.1)
       '@rjsf/utils': 5.24.13(react@18.3.1)
