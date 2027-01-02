@@ -2,6 +2,12 @@
   "schemaVersion": 1,
   "productName": "TurboWarp-Camera-Calibration",
   "packageType": "extension",
+  "author": {
+    "name": "Hiroya Kubo",
+    "email": "hiroya@cuc.ac.jp",
+    "url": "https://github.com/kubohiroya"
+  },
+  "repository": "kubohiroya/turbowarp-camera-calibration",
   "licensePolicy": "mpl-2.0",
   "readmeLanguages": [
     "en",
