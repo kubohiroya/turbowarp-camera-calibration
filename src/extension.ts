@@ -1,6 +1,6 @@
 import {registerBlockEditors} from '@kubohiroya/turbowarp-extension-data-editor';
-import {listen} from '@kubohiroya/turbowarp-runtime-adapter/extension';
-import {fixedInputEditors} from './fixed-input-editors.js';
+import {isJapanese, listen} from '@kubohiroya/turbowarp-runtime-adapter/extension';
+import {createFixedInputEditors} from './fixed-input-editors.js';
 import {createSourceEditorOptions} from './source-editors.js';
 import {extensionConfig} from './config';
 import definitions from './block-definitions.json';
@@ -72,7 +72,7 @@ export class CameraCalibrationExtension implements TurboWarpExtension {
       ...(nowMilliseconds ? {nowMilliseconds} : {})
     });
     registerBlockEditors(Scratch, this.runtime, {
-      fixedInputs: () => fixedInputEditors,
+      fixedInputs: () => createFixedInputEditors(isJapanese(Scratch)),
       sourceEditors: () => createSourceEditorOptions(nowMilliseconds)
     });
     this.runtime[runtimeCapabilityKey] = this.createCapability();
